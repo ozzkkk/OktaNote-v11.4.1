@@ -572,7 +572,7 @@
 
         <section id="view-settings" class="hidden space-y-3 pt-1">
             <div class="flex items-center gap-2 px-1">
-                <button type="button" onclick="switchView('home')" aria-label="Geri" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600"><i class="fa-solid fa-arrow-left text-sm"></i></button>
+                <button type="button" onclick="toggleActionSheet(false); toggleDrawer(true)" aria-label="Ana menüyü aç" title="Ana menü" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600"><i class="fa-solid fa-arrow-left text-sm"></i></button>
                 <h2 class="font-bold text-slate-800 text-base">Ayarlar</h2>
             </div>
             <div id="settings-body" class="space-y-4"></div>
@@ -691,8 +691,8 @@
     </aside>
 
     <!-- ALT İŞLEM MENÜSÜ (+ BUTONU) -->
-    <div id="sheet-backdrop" onclick="toggleActionSheet(false)" class="hidden absolute inset-0 bg-slate-900/40 z-30"></div>
-    <div id="action-sheet" class="absolute left-0 right-0 bottom-0 bg-white rounded-t-3xl z-40 transform translate-y-full sheet-panel px-4 pt-2.5 pb-5 shadow-2xl">
+    <div id="sheet-backdrop" style="display:none" onclick="toggleActionSheet(false)" class="hidden absolute inset-0 bg-slate-900/40 z-30"></div>
+    <div id="action-sheet" style="display:none" class="hidden absolute left-0 right-0 bottom-0 bg-white rounded-t-3xl z-40 transform translate-y-full sheet-panel px-4 pt-2.5 pb-5 shadow-2xl">
         <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3"></div>
         <div class="space-y-1">
             <button onclick="toggleActionSheet(false); openRefuelModal()" class="w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-left transition">
@@ -2096,7 +2096,8 @@
 
         const addButton = document.getElementById('global-add-button');
         if (addButton) addButton.classList.toggle('hidden', viewName === 'settings');
-        if (viewName === 'settings') toggleActionSheet(false);
+        // Ekran değişirken açık kalmış tüm alt işlem katmanlarını kapat.
+        toggleActionSheet(false);
 
         renderAll();
         if (viewName === 'reports') updateStorageInfo();
@@ -2130,12 +2131,20 @@
     function toggleActionSheet(open) {
         const sheet = document.getElementById('action-sheet');
         const backdrop = document.getElementById('sheet-backdrop');
+        if (!sheet || !backdrop) return;
+
         if (open) {
+            sheet.style.display = 'block';
+            backdrop.style.display = 'block';
+            sheet.classList.remove('hidden', 'translate-y-full');
             backdrop.classList.remove('hidden');
-            sheet.classList.remove('translate-y-full');
         } else {
-            sheet.classList.add('translate-y-full');
+            // CSS transform animasyonu veya eski görünürlük durumu takılı kalsa bile
+            // işlem menüsünü DOM görünürlüğünden kesin olarak kaldır.
+            sheet.classList.add('translate-y-full', 'hidden');
             backdrop.classList.add('hidden');
+            sheet.style.display = 'none';
+            backdrop.style.display = 'none';
         }
     }
 
