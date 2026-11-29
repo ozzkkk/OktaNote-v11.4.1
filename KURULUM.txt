@@ -1,4 +1,4 @@
-OKTANOTE v11.4.1 — ARAÇ SİLME VE TAM SIFIRLAMA DÜZELTMESİ
+OKTANOTE v11.5.0 — YEDEKLEME VE GERİ YÜKLEME GÜVENLİĞİ
 ========================================================
 
 BU GÜNCELLEMEDE
@@ -10,32 +10,32 @@ BU GÜNCELLEMEDE
 - Ayarlar > Veri > Tüm verileri sıfırla; araçları ve bütün kayıtları, fotoğrafları,
   ayarları ve uygulama içi yedekleri siler. Demo yakıt kaydı geri yüklemez.
   Sıfırlama sonrası yalnızca boş “Aracım” başlangıç kaydı kalır.
-- Uygulama sürümü 11.4.1 oldu. Kişisel kayıtlar ve dil, güncelleme sırasında korunur.
+- Yedek dosyası içindeki araç, işlem listeleri, ayarlar ve fotoğraflar geri yükleme öncesinde doğrulanır.
+- Fotoğraf/ayar/ana kayıt yazma hataları geri yükleme akışını durdurur; mümkün olduğunda önceki durum geri alınır.
+- Şifreli yedeklerde PBKDF2 iterasyon, salt, IV ve dosya boyutu sınırları kontrol edilir.
+- Uygulama sürümü 11.5.0 oldu. Kişisel kayıtlar ve dil, güncelleme sırasında korunur.
 
 ÖNEMLİ: GITHUB’A YÜKLEME SIRASI
-Güncelleme ZIP’ini açın. GitHub’da `ozzkkk/OktaNote-v11.2` deposunun `main`
+Güncelleme ZIP’ini açın. GitHub’da `ozzkkk/OktaNote-v11.4.1` deposunun `main`
 kolunda dosyaları yükleyin. Mevcut dosyaları yenileriyle değiştirin; yeni dosyaları
 yollarıyla ekleyin. Bütün dosyalar aynı commit’te olabilir; ancak `sw.js` dosyasını
 EN SON, ayrı bir commit ile yükleyin. Böylece servis çalışanı eksik dosya görmez.
 
 YÜKLENECEK DOSYALAR
-- Yeni: `ci/check.mjs`, `.github/workflows/ci.yml`, `MARKA-VE-HUKUK.md`
-- Değişen: `index.html`, `settings.js`, `settings-ui.js`, `i18n.js`, `legal.js`,
-  `README.md`, `KURULUM.txt`
-- Son olarak: `sw.js`
+- Değişen: `index.html`, `settings.js`, `secure-backup.js`, `legal.js`, `README.md`,
+  `KURULUM.txt`, `ci/check.mjs`
+- Son olarak: `sw.js` (servis çalışanı önbellek sürümünü günceller)
 - Diğer uygulama modülleri ZIP’te tamdır; isterseniz tüm güncelleme ZIP’indeki
   dosyaları aynı isim/path ile GitHub’a yükleyebilirsiniz.
 
 ADIMLAR
 1. Önce mevcut kayıtların yedeğini alın (Ayarlar > Yedekleme).
-2. `oktanote-v1141.zip` dosyasını açın.
-3. GitHub’da `ozzkkk/OktaNote-v11.2` > `main` > Add file > Upload files.
-4. ZIP’teki tüm dosyaları aynı dizin yapısıyla yükleyin; commit edin.
-5. `sw.js` dosyasını bu commit’e dahil etmeyin. Ardından yalnızca `sw.js`’i
-   ayrı yükleyip commit edin.
-6. Pages/Actions başarılı olduktan sonra 1–2 dakika bekleyin. Uygulamayı açıp
-   Rapor oluştur > Güncellemeleri denetle (veya sayfayı yenile) seçin.
-7. Ayarlar > Hakkında bölümünde sürüm **11.4.1** görünmeli.
+2. v11.5 henüz test aşamasındadır; bu dalı `main` üzerine elle yüklemeyin.
+3. Geliştirme ve testler GitHub Pull Request #1 üzerinden yürütülür:
+   https://github.com/ozzkkk/OktaNote-v11.4.1/pull/1
+4. PR onaylanıp `main` dalına birleştirilmeden GitHub Pages sürümü değişmez.
+5. Birleştirme kararı verildiğinde yayın paketi ve güncel kurulum adımları ayrıca hazırlanır.
+7. Ayarlar > Hakkında bölümünde sürüm **11.5.0** görünmeli.
 8. Düzenle ekranında “Aracı Sil”i deneyin. Tüm verileri silmek için Ayarlar >
    Veri > Tüm verileri sıfırla kullanılır. Her iki işlem de onay sorar.
 
@@ -51,7 +51,10 @@ VERİLERİNİZ
   kullanırlarsa o profildeki kayıtları görebilirler.
 
 TEST
-- Tam regresyon: 1668 kontrol, 0 hata.
-- Araç silme, son araç silme, ilişkili kayıtların temizlenmesi ve sıfırlamada
-  yerel yedeklerin temizlenmesi ayrıca gerçek tarayıcıda doğrulandı.
-- OCR 62/72; OCR önbelleği 6.0.0 korunur.
+- CI, tüm kök JavaScript dosyalarında sözdizimi kontrolü yapar; manifest, sürüm eşleşmesi,
+  Service Worker önbellek dosyaları ve üçüncü taraf ürün atıflarını denetler.
+- v11.5 ile geçerli/geçersiz yedek şeması, seçili araç, fotoğraf verisi ve biçim sürümü
+  için otomatik regresyon kontrolleri eklendi.
+- Android/Chrome, masaüstü tarayıcı, çevrimdışı açılış ve eski JSON/şifreli yedeklerle
+  manuel testler tamamlanmadan v11.5 kararlı sürüm olarak yayınlanmamalıdır.
+- OCR motoru ve OCR önbelleği 6.0.0 korunur.

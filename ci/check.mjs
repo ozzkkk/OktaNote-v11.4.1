@@ -1,6 +1,8 @@
 // Oktanote CI — bağımlılıksız statik doğrulama
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
+import { webcrypto } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 const root = process.cwd();
@@ -37,6 +39,104 @@ for (const f of readdirSync(root)) {
   if (!/\.(js|html|css|webmanifest|md|txt)$/.test(f)) continue;
   if (/fuelio/i.test(readFileSync(join(root, f), 'utf8'))) fuelio.push(f);
 }
+
 ok('no third-party product refs', fuelio.length === 0, fuelio.join(', '));
+
+// Backup schema regression checks run against the real settings module.
+const settingsContext = {
+  window: {},
+  localStorage: { getItem: () => null, setItem: () => true, removeItem: () => true },
+  console, Date, Intl, Blob, URL, TextEncoder, TextDecoder, atob, setTimeout, clearTimeout
+};
+runInNewContext(settings, settingsContext, { timeout: 3000 });
+const validateBackup = settingsContext.window.YakitSettings.validateBackup;
+const validBackup = {
+  format: 'yakit-takip-backup',
+  version: 7,
+  state: {
+    activeVehicleId: 'v1',
+    vehicles: [{ id: 'v1', name: 'Test aracı', odometer: 1000 }],
+    refuels: [], expenses: [], trips: [], reminders: [], recurring: [], budgets: {}
+  },
+  settings: {},
+  photos: {}
+};
+ok('backup accepts valid current schema', validateBackup(validBackup) === null);
+ok('backup rejects invalid record collections', !!validateBackup({
+  ...validBackup, state: { ...validBackup.state, refuels: {} }
+}));
+ok('backup rejects unknown active vehicle', !!validateBackup({
+  ...validBackup, state: { ...validBackup.state, activeVehicleId: 'missing' }
+}));
+ok('backup rejects malformed photo payload', !!validateBackup({
+  ...validBackup, photos: { receipt1: 'data:text/html;base64,PGh0bWw+' }
+}));
+
+ok('backup accepts supported image data URL', validateBackup({
+  ...validBackup, photos: { receipt1: 'data:image/jpeg;base64,/9j/2Q==' }
+}) === null);
+
+// A failed main-record write must restore the previous photo and state snapshot.
+let currentState = {
+  activeVehicleId: 'v1',
+  vehicles: [{ id: 'v1', name: 'Eski araç' }],
+  refuels: [], expenses: [], trips: [], reminders: [], recurring: [], budgets: {}
+};
+const oldPhoto = { id: 'old-photo', blob: new Blob(['old-photo'], { type: 'image/jpeg' }) };
+let currentPhotos = [oldPhoto];
+const restoreApi = {
+  getState: () => currentState,
+  getAllPhotos: async () => currentPhotos.slice(),
+  replaceAllPhotos: async (records) => { currentPhotos = records.slice(); },
+  replaceState: (next) => {
+    if (next.vehicles[0].id === 'v2') throw new Error('simulated storage failure');
+    currentState = next;
+  }
+};
+settingsContext.window.YakitApp = restoreApi;
+let rollbackObserved = false;
+try {
+  await settingsContext.window.YakitSettings.restoreBackup({
+    ...validBackup,
+    state: {
+      activeVehicleId: 'v2',
+      vehicles: [{ id: 'v2', name: 'Yeni araç' }],
+      refuels: [], expenses: [], trips: [], reminders: [], recurring: [], budgets: {}
+    },
+    photos: { newPhoto: 'data:image/jpeg;base64,/9j/2Q==' }
+  }, { safety: false });
+} catch (e) {
+  rollbackObserved = currentState.vehicles[0].id === 'v1' &&
+    currentPhotos.length === 1 && currentPhotos[0].id === 'old-photo';
+}
+ok('restore rolls back state and photos after write failure', rollbackObserved);
+
+
+ok('backup rejects unsupported format version', !!validateBackup({
+  ...validBackup, version: 99
+}));
+
+// Encrypted backup round-trip and hostile KDF parameter checks.
+const secureContext = {
+  window: {}, crypto: webcrypto, TextEncoder, TextDecoder, Uint8Array,
+  ArrayBuffer, Date, console, btoa, atob
+};
+const secureSource = readFileSync(join(root, 'secure-backup.js'), 'utf8');
+runInNewContext(secureSource, secureContext, { timeout: 3000 });
+const secureApi = secureContext.window.YakitSecureBackup;
+const encrypted = await secureApi.encryptPayload(validBackup, 'oktanote-test-pass');
+const decrypted = await secureApi.decryptPayload(encrypted, 'oktanote-test-pass');
+ok('encrypted backup round-trip', JSON.stringify(decrypted) === JSON.stringify(validBackup));
+let rejectedKdf = false;
+try {
+  await secureApi.decryptPayload({ ...encrypted, iterations: 999999999 }, 'oktanote-test-pass');
+} catch (e) { rejectedKdf = true; }
+ok('encrypted backup rejects excessive KDF iterations', rejectedKdf);
+let rejectedPassword = false;
+try { await secureApi.encryptPayload(validBackup, 'x'); }
+catch (e) { rejectedPassword = true; }
+ok('encrypted backup rejects weak password length', rejectedPassword);
+
+
 
 process.exit(fail ? 1 : 0);

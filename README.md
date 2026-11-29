@@ -1,8 +1,15 @@
-# Oktanote v11.4.1 — araç silme ve tam sıfırlama düzeltmesi
+# Oktanote v11.5.0 — yedekleme ve geri yükleme güvenliği
 
 v11.4’ün üzerine gelen bakım sürümüdür. Araç silme artık son aracı da destekler;
 araçla ilişkili kayıtlar temizlenir. “Tüm verileri sıfırla” demo verileri yüklemek
 yerine kullanıcı verilerini gerçekten temizler.
+
+## v11.5.0 değişiklikleri
+
+- Yedek içindeki araç, işlem listeleri, ayarlar ve fotoğraf verileri geri yükleme öncesinde daha kapsamlı doğrulanır.
+- Geri yükleme sırasında yazma hataları sessizce geçilmez; önceki durum ve fotoğraflar mümkün olduğunda geri alınır.
+- Şifreli yedeklerde PBKDF2 iterasyon aralığı, salt/IV uzunluğu ve dosya boyutu kontrol edilir.
+- Gizlilik açıklamaları ve depo bağlantısı güncellendi.
 
 ## v11.4.1 değişiklikleri
 
@@ -36,13 +43,16 @@ birbirinden ayrıdır. Uygulamanın sunucusu ya da bulut eşitlemesi yoktur.
 
 ## GitHub’a yükleme
 
-Depo: `ozzkkk/OktaNote-v11.2` (main). Güncelleme ZIP’indeki dosyaları aynı
+Depo: `ozzkkk/OktaNote-v11.4.1` (main). Güncelleme ZIP’indeki dosyaları aynı
 klasör yapısıyla yükleyin ve `sw.js` dosyasını **en son, ayrı commit’te** yayınlayın.
 Adımlar için `KURULUM.txt` dosyasına bakın.
 
-## Testler
+## v11.5 test durumu
 
-- Tam regresyon: **1668/1668 kontrol, 0 hata**.
-- Ek tarayıcı doğrulaması: araç/bağlı kayıt silme, son araç silme, tüm veri ve
-  yerel yedeklerin sıfırlanması, yeniden açılışta temiz durum.
-- OCR test kümesi: **62/72 alan (%86)** — değişmedi.
+- Bu dalda yedek doğrulama, fotoğraf geri yükleme/geri alma ve şifreli yedek sınırları
+  için testler tamamlanmadan sürüm yayınlanmış sayılmaz.
+- Mobil tarayıcıda (Android/Chrome), masaüstü tarayıcıda ve çevrimdışı açılışta
+  manuel regresyon yapılmalıdır.
+- Önceki sürümlerin JSON ve şifreli yedekleriyle geriye dönük uyumluluk doğrulanmalıdır.
+- OCR motoru ve önbelleği değiştirilmedi; mevcut OCR test sonuçları bu değişikliklerin
+  yeniden test edildiği anlamına gelmez.
