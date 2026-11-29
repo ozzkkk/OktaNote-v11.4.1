@@ -1,6 +1,11 @@
-# Oktanote v11.5.1 — sade menü ve yedekleme düzeni
+# Oktanote v11.5.8 — ayarlar kategori görünümü
 
 v11.5.1’de ana gezinme ve Ayarlar ekranı açılır-kapanır gruplara dönüştürüldü. Dosya yedekleme ve cihaz içi otomatik yedekleme tek “Yedekler” başlığında birleştirildi. Yedeği paylaşma, şifreli yedek ve saklama sayısı seçenekleri arayüzden kaldırıldı.
+
+## v11.5.8 değişiklikleri
+- Ayarlar ekranında yalnızca ana menüden seçilen kategori gösterilir; diğer kategori başlıkları ve içerikleri ekranda yer kaplamaz.
+- Ayarlar ilk açıldığında varsayılan olarak yalnızca Ana tercihler görünür.
+- Kategori geçişi seçili grubu değiştirir; ayar kayıtları ve diğer özellikler korunur.
 
 ## v11.5.1 değişiklikleri
 - Ana menü seçenekleri Kayıtlar, Analiz, Araç yönetimi ve Uygulama başlıkları altında toplandı.

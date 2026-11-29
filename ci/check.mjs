@@ -27,6 +27,11 @@ const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 const appVer = (settings.match(/APP_VERSION = '([^']+)'/) || [])[1];
 const cacheVer = (sw.match(/CACHE_VERSION = '([^']+)'/) || [])[1];
 ok('version match', appVer && appVer === cacheVer, appVer + ' / ' + cacheVer);
+
+const settingsUi = readFileSync(join(root, 'settings-ui.js'), 'utf8');
+ok('settings defaults to Ana tercihler', /var activeGroup = 'Ana tercihler'/.test(settingsUi));
+ok('settings renders only selected category', /if \(key !== activeGroup\) return ''/.test(settingsUi));
+ok('settings category navigation validates selection', /SETTINGS_GROUPS\.indexOf\(key\) === -1/.test(settingsUi) && /activeGroup = key/.test(settingsUi));
 ok('OCR cache preserved', /OCR_VERSION = '6\.0\.0'/.test(sw));
 
 const shellBlock = (sw.match(/const APP_SHELL = \[([\s\S]*?)\];/) || [])[1] || '';

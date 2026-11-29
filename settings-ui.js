@@ -44,9 +44,15 @@
       '</span>' + right + '</' + tag + '>';
   }
 
+  var SETTINGS_GROUPS = ['Ana tercihler', 'Hava durumu', 'Yedekler', 'Fiş okuma (OCR)', 'Veri', 'Bilgi'];
+  var activeGroup = 'Ana tercihler';
   var expandedGroups = Object.create(null);
+  expandedGroups[activeGroup] = true;
+
   function group(title, rows) {
     var key = String(title || 'other');
+    // Ayarlar alt menüsünden seçilmeyen kategorileri DOM'a hiç ekleme.
+    if (key !== activeGroup) return '';
     var open = !!expandedGroups[key];
     return '<section data-group-section="' + esc(key) + '" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">' +
       '<button type="button" data-group-toggle="' + esc(key) + '" aria-expanded="' + (open ? 'true' : 'false') + '" ' +
@@ -769,9 +775,13 @@
   }
 
   function openGroup(title) {
-    expandedGroups[String(title)] = true;
+    var key = String(title || 'Ana tercihler');
+    if (SETTINGS_GROUPS.indexOf(key) === -1) key = 'Ana tercihler';
+    activeGroup = key;
+    Object.keys(expandedGroups).forEach(function (name) { expandedGroups[name] = name === key; });
+    expandedGroups[key] = true;
     render();
-    var section = document.querySelector('[data-group-section="' + String(title).replace(/"/g, '\\"') + '"]');
+    var section = document.querySelector('[data-group-section="' + key.replace(/"/g, '\\"') + '"]');
     if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
