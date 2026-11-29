@@ -40,7 +40,11 @@ ok('drawer data icon uses bundled glyph', /fa-table-cells-large w-5 mr-1 text-ce
 ok('drawer shows current app version', /id="drawer-app-version"/.test(indexHtml) && /drawerVersion\.textContent = 'v' \+ S\.APP_VERSION/.test(settingsUi));
 ok('PWA controls moved to Info settings', /Çevrimdışı kullanım ve PWA/.test(settingsUi) && !/id="pwa-check-btn"/.test(indexHtml));
 ok('PWA buttons use delegated events', /document\.addEventListener\('click', \(event\) =>/.test(pwaJs) && /target\.id === 'pwa-check-btn'/.test(pwaJs));
-ok('update check appears in Info PWA panel', /id="pwa-check-btn"[^>]*>Güncellemeleri denetle/.test(settingsUi));
+ok('PWA and update check are separate Info menu rows', /title: 'Çevrimdışı kullanım ve PWA'/.test(settingsUi) && /title: 'Güncellemeleri denetle'/.test(settingsUi));
+ok('PWA detail panel is nested and collapsed by default', /var pwaSettingsExpanded = false/.test(settingsUi) && /pwaSettingsExpanded\s*\?/.test(settingsUi));
+ok('settings rows dispatch their declared actions', /data-action="' \+ esc\(opts\.action\)/.test(settingsUi));
+ok('update row invokes PWA update check', /case 'pwa-check-updates':[\s\S]*?YakitPWA\.checkForUpdates/.test(settingsUi));
+ok('PWA controls remain delegated', /target\.id === 'pwa-install-btn'/.test(pwaJs) && /target\.id === 'ocr-precache-btn'/.test(pwaJs));
 ok('OCR cache preserved', /OCR_VERSION = '6\.0\.0'/.test(sw));
 
 const shellBlock = (sw.match(/const APP_SHELL = \[([\s\S]*?)\];/) || [])[1] || '';
