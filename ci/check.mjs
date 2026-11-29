@@ -1,6 +1,7 @@
 // Oktanote CI — bağımlılıksız statik doğrulama
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { execFileSync } from 'node:child_process';
 
 const root = process.cwd();
@@ -37,6 +38,44 @@ for (const f of readdirSync(root)) {
   if (!/\.(js|html|css|webmanifest|md|txt)$/.test(f)) continue;
   if (/fuelio/i.test(readFileSync(join(root, f), 'utf8'))) fuelio.push(f);
 }
+
 ok('no third-party product refs', fuelio.length === 0, fuelio.join(', '));
+
+// Backup schema regression checks run against the real settings module.
+const settingsContext = {
+  window: {},
+  localStorage: { getItem: () => null, setItem: () => true, removeItem: () => true },
+  console, Date, Intl, Blob, URL, TextEncoder, TextDecoder, setTimeout, clearTimeout
+};
+runInNewContext(settings, settingsContext, { timeout: 3000 });
+const validateBackup = settingsContext.window.YakitSettings.validateBackup;
+const validBackup = {
+  format: 'yakit-takip-backup',
+  version: 7,
+  state: {
+    activeVehicleId: 'v1',
+    vehicles: [{ id: 'v1', name: 'Test aracı', odometer: 1000 }],
+    refuels: [], expenses: [], trips: [], reminders: [], recurring: [], budgets: {}
+  },
+  settings: {},
+  photos: {}
+};
+ok('backup accepts valid current schema', validateBackup(validBackup) === null);
+ok('backup rejects invalid record collections', !!validateBackup({
+  ...validBackup, state: { ...validBackup.state, refuels: {} }
+}));
+ok('backup rejects unknown active vehicle', !!validateBackup({
+  ...validBackup, state: { ...validBackup.state, activeVehicleId: 'missing' }
+}));
+ok('backup rejects malformed photo payload', !!validateBackup({
+  ...validBackup, photos: { receipt1: 'data:text/html;base64,PGh0bWw+' }
+}));
+ok('backup accepts supported image data URL', validateBackup({
+  ...validBackup, photos: { receipt1: 'data:image/jpeg;base64,/9j/2Q==' }
+}) === null);
+ok('backup rejects unsupported format version', !!validateBackup({
+  ...validBackup, version: 99
+}));
+
 
 process.exit(fail ? 1 : 0);
