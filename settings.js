@@ -387,12 +387,69 @@
     return r;
   }
 
+  function isRecord(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+  }
+
   function validateBackup(obj) {
-    if (!obj || typeof obj !== 'object') return 'Dosya okunamadı (geçersiz JSON).';
+    if (!isRecord(obj)) return 'Dosya okunamadı (geçersiz JSON).';
     if (obj.format !== 'yakit-takip-backup') return 'Bu bir Oktanote yedeği değil.';
-    if (!obj.state || typeof obj.state !== 'object') return 'Yedekte kayıt verisi yok.';
-    if (!Array.isArray(obj.state.vehicles) || !obj.state.vehicles.length) return 'Yedekte araç bilgisi yok.';
-    if (!Array.isArray(obj.state.refuels)) return 'Yedekte dolum listesi bozuk.';
+    if (!isRecord(obj.state)) return 'Yedekte kayıt verisi yok.';
+    var st = obj.state;
+    if (!Array.isArray(st.vehicles) || !st.vehicles.length) return 'Yedekte araç bilgisi yok.';
+    if (!Array.isArray(st.refuels)) return 'Yedekte dolum listesi bozuk.';
+
+    var arrayFields = ['vehicles', 'refuels', 'expenses', 'trips', 'reminders', 'recurring'];
+    for (var f = 0; f < arrayFields.length; f++) {
+      var field = arrayFields[f];
+      if (st[field] !== undefined && !Array.isArray(st[field])) return 'Yedekte "' + field + '" listesi bozuk.';
+      if (Array.isArray(st[field])) {
+        for (var i = 0; i < st[field].length; i++) {
+          if (!isRecord(st[field][i])) return 'Yedekte "' + field + '" listesinde geçersiz kayıt var (sıra: ' + (i + 1) + ').';
+        }
+      }
+    }
+    if (st.vehicles.length > 1000 || st.refuels.length > 100000 ||
+        (st.expenses && st.expenses.length > 100000) ||
+        (st.trips && st.trips.length > 100000) ||
+        (st.reminders && st.reminders.length > 10000) ||
+        (st.recurring && st.recurring.length > 10000)) {
+      return 'Yedek, izin verilen kayıt sınırını aşıyor.';
+    }
+    var vehicleIds = Object.create(null);
+    for (var v = 0; v < st.vehicles.length; v++) {
+      var vehicle = st.vehicles[v];
+      if (vehicle.id == null || String(vehicle.id).length > 200 || !String(vehicle.name || '').trim()) {
+        return 'Yedekte araç kimliği veya adı eksik.';
+      }
+      var vid = String(vehicle.id);
+      if (vehicleIds[vid]) return 'Yedekte yinelenen araç kimliği var.';
+      vehicleIds[vid] = true;
+    }
+    if (st.activeVehicleId != null && !vehicleIds[String(st.activeVehicleId)]) {
+      return 'Yedekte seçili araç bulunamadı.';
+    }
+    if (st.budgets !== undefined && !isRecord(st.budgets)) return 'Yedekte bütçe bilgisi bozuk.';
+    if (obj.settings !== undefined && !isRecord(obj.settings)) return 'Yedekte ayar bilgisi bozuk.';
+
+    if (obj.photos !== undefined && !isRecord(obj.photos)) return 'Yedekte fotoğraf listesi bozuk.';
+    var photos = obj.photos || {}, photoIds = Object.keys(photos), totalBytes = 0;
+    if (photoIds.length > 5000) return 'Yedekte izin verilenden fazla fotoğraf var.';
+    for (var p = 0; p < photoIds.length; p++) {
+      var data = photos[photoIds[p]];
+      if (typeof data !== 'string' || data.length > 28 * 1024 * 1024 ||
+          !/^data:image\/(?:jpeg|jpg|png|webp|gif|heic|heif);base64,[A-Za-z0-9+/]*={0,2}$/.test(data)) {
+        return 'Yedekte geçersiz veya desteklenmeyen fotoğraf verisi var.';
+      }
+      var encoded = data.slice(data.indexOf(',') + 1);
+      var bytes = Math.floor(encoded.length * 3 / 4) - (encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0);
+      if (bytes <= 0 || bytes > 20 * 1024 * 1024) return 'Bir fotoğraf izin verilen 20 MB sınırını aşıyor.';
+      totalBytes += bytes;
+      if (totalBytes > 150 * 1024 * 1024) return 'Fotoğrafların toplam boyutu 150 MB sınırını aşıyor.';
+    }
+    if (obj.version != null && (!Number.isInteger(Number(obj.version)) || Number(obj.version) < 1 || Number(obj.version) > 7)) {
+      return 'Bu yedek biçimi desteklenmiyor.';
+    }
     return null;
   }
 
@@ -414,8 +471,29 @@
     var err = validateBackup(obj);
     if (err) throw new Error(err);
 
-    // v10.1: geri yüklemeden önce mevcut durumun güvenlik yedeğini al.
-    // Alınamazsa geri yükleme hiç başlamaz.
+    var api = window.YakitApp;
+    if (!api || !api.replaceState || !api.getState) throw new Error('Uygulama geri yükleme arayüzü bulunamadı');
+
+    // Bütün fotoğrafları herhangi bir veri değiştirilmeden önce bellekte doğrula.
+    var preparedPhotos = [];
+    if (o.photos !== false && obj.photos) {
+      var photoIds = Object.keys(obj.photos);
+      for (var i = 0; i < photoIds.length; i++) {
+        try {
+          var blob = dataUrlToBlob(obj.photos[photoIds[i]]);
+          if (!blob || !/^image\//i.test(blob.type) || !blob.size) throw new Error('Geçersiz görsel');
+          preparedPhotos.push({ id: photoIds[i], blob: blob });
+        } catch (photoError) {
+          throw new Error('Fotoğraf doğrulanamadı (' + photoIds[i] + '): ' + (photoError.message || photoError));
+        }
+      }
+    }
+
+    var oldState = JSON.parse(JSON.stringify(api.getState()));
+    var oldSettings = get();
+    var oldPhotos = null;
+    if (preparedPhotos.length && api.getAllPhotos) oldPhotos = await api.getAllPhotos();
+
     var safety = null;
     if (o.safety !== false) {
       try { safety = await createLocalBackup('safety'); }
@@ -424,31 +502,43 @@
       }
     }
 
-    // Fotoğrafları IndexedDB'ye yaz
-    var restored = 0;
-    if (o.photos !== false && obj.photos && window.YakitApp && window.YakitApp.putPhoto) {
-      var ids = Object.keys(obj.photos);
-      for (var i = 0; i < ids.length; i++) {
-        try {
-          await window.YakitApp.putPhoto(ids[i], dataUrlToBlob(obj.photos[ids[i]]));
-          restored++;
-        } catch (e) { console.warn('Fotoğraf geri yüklenemedi:', ids[i], e); }
+    try {
+      if (preparedPhotos.length) {
+        if (api.replaceAllPhotos) {
+          await api.replaceAllPhotos(preparedPhotos);
+        } else if (api.putPhoto) {
+          for (var j = 0; j < preparedPhotos.length; j++) await api.putPhoto(preparedPhotos[j].id, preparedPhotos[j].blob);
+        } else {
+          throw new Error('Fotoğraf geri yükleme desteği bulunamadı');
+        }
       }
+
+      if (obj.settings && typeof obj.settings === 'object') {
+        Object.keys(DEFAULTS).forEach(function (k) {
+          if (obj.settings[k] !== undefined && obj.settings[k] !== null) settings[k] = obj.settings[k];
+        });
+        validate();
+        if (!save()) throw new Error('Yedek ayarları kaydedilemedi');
+      }
+      api.replaceState(obj.state);
+    } catch (restoreError) {
+      var rollbackErrors = [];
+      try { if (oldPhotos && api.replaceAllPhotos) await api.replaceAllPhotos(oldPhotos); }
+      catch (photoRollbackError) { rollbackErrors.push('Fotoğraflar geri alınamadı'); }
+      try {
+        settings = Object.assign({}, DEFAULTS, oldSettings);
+        validate();
+        if (!save()) throw new Error('Ayarlar yazılamadı');
+      } catch (settingsRollbackError) { rollbackErrors.push('Ayarlar geri alınamadı'); }
+      try { api.replaceState(oldState); }
+      catch (stateRollbackError) { rollbackErrors.push('Ana kayıtlar geri alınamadı'); }
+
+      var message = 'Geri yükleme tamamlanamadı: ' + (restoreError && restoreError.message ? restoreError.message : restoreError);
+      if (rollbackErrors.length) message += '. UYARI: ' + rollbackErrors.join(', ') + '. Güvenlik yedeğini koruyun ve uygulamayı kapatmadan destek alın.';
+      throw new Error(message);
     }
 
-    if (obj.settings && typeof obj.settings === 'object') {
-      Object.keys(DEFAULTS).forEach(function (k) {
-        if (obj.settings[k] !== undefined && obj.settings[k] !== null) settings[k] = obj.settings[k];
-      });
-      validate(); save();
-    }
-
-    if (window.YakitApp && window.YakitApp.replaceState) {
-      window.YakitApp.replaceState(obj.state);
-    } else {
-      throw new Error('Uygulama geri yükleme arayüzü bulunamadı');
-    }
-    return { photoCount: restored, summary: summarizeBackup(obj), safetyBackupId: safety ? safety.id : null };
+    return { photoCount: preparedPhotos.length, summary: summarizeBackup(obj), safetyBackupId: safety ? safety.id : null };
   }
 
   async function readBackupFile(file) {
