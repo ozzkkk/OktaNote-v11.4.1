@@ -2,7 +2,12 @@
 
 v11.5.1’de ana gezinme ve Ayarlar ekranı açılır-kapanır gruplara dönüştürüldü. Dosya yedekleme ve cihaz içi otomatik yedekleme tek “Yedekler” başlığında birleştirildi. Yedeği paylaşma, şifreli yedek ve saklama sayısı seçenekleri arayüzden kaldırıldı.
 
-## v11.6.0 değişiklikleri\n- Bilgi ekranında çevrimdışı/PWA ayrıntıları ayrı ve açılır bir alt menüye taşındı.\n- Güncellemeleri denetle ayrı bir Bilgi menü satırı oldu.\n- Bilgi menüsü istenen sıraya göre düzenlendi.\n\n## v11.5.9 değişiklikleri
+## v11.6.0 değişiklikleri
+- Bilgi ekranında çevrimdışı/PWA ayrıntıları ayrı ve açılır bir alt menüye taşındı.
+- Güncellemeleri denetle ayrı bir Bilgi menü satırı oldu.
+- Bilgi menüsü istenen sıraya göre düzenlendi.
+
+## v11.5.9 değişiklikleri
 - Kayıtlar ve Veri menülerine Font Awesome alt kümesinde bulunan simgeler atandı.
 - Çevrimdışı/PWA araçları Ayarlar → Bilgi bölümüne taşındı; güncelleme denetimi de burada.
 - Uygulama sürümü ana menü başlığında gösterilir.
