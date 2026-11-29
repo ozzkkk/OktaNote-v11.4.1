@@ -1,6 +1,11 @@
-# Oktanote v11.5.9 — menü ve PWA düzeni
+# Oktanote v11.6.0 — Bilgi menüsü ve PWA alt menüsü
 
 v11.5.1’de ana gezinme ve Ayarlar ekranı açılır-kapanır gruplara dönüştürüldü. Dosya yedekleme ve cihaz içi otomatik yedekleme tek “Yedekler” başlığında birleştirildi. Yedeği paylaşma, şifreli yedek ve saklama sayısı seçenekleri arayüzden kaldırıldı.
+
+## v11.6.0 değişiklikleri
+- Bilgi ekranında çevrimdışı/PWA ayrıntıları ayrı ve açılır bir alt menüye taşındı.
+- Güncellemeleri denetle ayrı bir Bilgi menü satırı oldu.
+- Bilgi menüsü istenen sıraya göre düzenlendi.
 
 ## v11.5.9 değişiklikleri
 - Kayıtlar ve Veri menülerine Font Awesome alt kümesinde bulunan simgeler atandı.
