@@ -34,7 +34,9 @@
     // Ana satır toggle içeriyorsa div olmalı: button içinde button HTML açısından geçersizdir.
     // Toggle'ın kendi butonu data-action olayını taşır ve satırın sağında kalır.
     var tag = opts.action && !opts.toggle ? 'button' : 'div';
-    var attrs = opts.action && !opts.toggle ? ' role="group"' : '';
+    var attrs = opts.action && !opts.toggle
+      ? ' type="button" data-action="' + esc(opts.action) + '"' + (opts.id ? ' data-id="' + esc(opts.id) + '"' : '')
+      : '';
     return '<' + tag + attrs + ' class="w-full flex items-center gap-3 px-3.5 py-3 text-left ' +
       (opts.action ? 'hover:bg-slate-50 active:bg-slate-100 cursor-pointer' : '') + ' transition">' +
       '<span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background:' + iconBg + ';color:' + iconFg + '">' +
@@ -46,6 +48,7 @@
 
   var SETTINGS_GROUPS = ['Genel tercihler', 'Hava durumu', 'Yedekler', 'Fiş okuma (OCR)', 'Veri', 'Bilgi'];
   var activeGroup = 'Genel tercihler';
+  var pwaSettingsExpanded = false;
   var expandedGroups = Object.create(null);
   expandedGroups[activeGroup] = true;
 
@@ -151,7 +154,7 @@
             desc: 'Araçlar, tüm kayıtlar, fotoğraflar ve yedekler silinir', action: 'reset', arrow: true })
     ].join(''));
 
-    // v11.0 — Bilgi bölümü: günlük, hakkında, EULA, gizlilik, lisanslar
+    // Bilgi menüsü: her seçenek ayrı bir satır; PWA ayrıntıları kendi alt menüsünde.
     html += group('Bilgi', [
       row({ icon: 'circle-question', iconBg: '#dbeafe', iconFg: '#1d4ed8', title: 'Nasıl kullanılır?',
             desc: 'Adım adım kullanım kılavuzu', action: 'legal-help', arrow: true }),
@@ -164,26 +167,25 @@
       row({ icon: 'shield-halved', iconBg: '#ddd6fe', iconFg: '#5b21b6', title: 'Gizlilik politikası',
             desc: 'KVKK ve GDPR kapsamında aydınlatma', action: 'legal-privacy', arrow: true }),
       row({ icon: 'file-lines', iconBg: '#ddd6fe', iconFg: '#5b21b6', title: 'Açık kaynak lisansları',
-            desc: 'Tesseract, Leaflet, Inter, Font Awesome, Open-Meteo', action: 'legal-licenses', arrow: true })
-    ].join('') + 
-      '<div class="p-4 bg-slate-50 border-t border-slate-100 space-y-2">' +
-        '<div class="flex items-center justify-between gap-2">' +
-          '<span class="text-[12px] font-semibold text-slate-700 flex items-center gap-2"><i class="fa-solid fa-circle-play text-slate-400"></i> Çevrimdışı kullanım ve PWA</span>' +
-          '<span id="pwa-sw-status" class="text-[10px] font-semibold text-slate-500">Kontrol ediliyor…</span>' +
-        '</div>' +
-        '<div id="pwa-cache-status" class="text-[10px] text-slate-400">Önbellek durumu okunuyor…</div>' +
-        '<div class="flex items-center justify-between bg-white rounded-lg border border-slate-200 px-2.5 py-2">' +
-          '<span class="text-[10px] font-semibold text-slate-600">OCR motoru (çevrimdışı fiş okuma)</span>' +
-          '<span id="ocr-cache-status" class="text-[10px] font-semibold text-slate-400">kontrol ediliyor…</span>' +
-        '</div>' +
-        '<button type="button" id="ocr-precache-btn" class="w-full bg-white border border-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-[11px] font-semibold">OCR dosyalarını indir (~5,6 MB)</button>' +
-        '<div class="flex flex-wrap gap-2">' +
-          '<button type="button" id="pwa-install-btn" class="hidden bg-slate-800 text-white px-3 py-1.5 rounded-xl text-[11px] font-semibold">Ana ekrana ekle</button>' +
-          '<button type="button" id="pwa-update-btn" class="hidden bg-blue-600 text-white px-3 py-1.5 rounded-xl text-[11px] font-semibold">Yeni sürümü uygula</button>' +
-          '<button type="button" id="pwa-check-btn" class="bg-white border border-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-[11px] font-semibold">Güncellemeleri denetle</button>' +
-        '</div>' +
-        '<p class="text-[10px] text-slate-400 leading-relaxed">Kayıtlarınız bu cihazda kalır. Çevrimdışıyken dolum, gider, gezi ve fotoğraflar çalışır; harita karoları, istasyon araması ve Google Haritalar internet ister.</p>' +
-      '</div>');
+            desc: 'Tesseract, Leaflet, Inter, Font Awesome, Open-Meteo', action: 'legal-licenses', arrow: true }),
+      row({ icon: 'circle-play', iconBg: '#e0f2fe', iconFg: '#0284c7', title: 'Çevrimdışı kullanım ve PWA',
+            desc: 'Çevrimdışı çalışma, ana ekrana ekleme ve OCR', action: 'pwa-settings-toggle', arrow: true }),
+      pwaSettingsExpanded
+        ? '<div class="px-4 py-3 bg-slate-50 border-t border-slate-100 space-y-3">' +
+            '<div class="flex items-center justify-between gap-2"><span class="text-[12px] font-semibold text-slate-700">Çevrimdışı durum</span><span id="pwa-sw-status" class="text-[10px] font-semibold text-slate-500">Kontrol ediliyor…</span></div>' +
+            '<div id="pwa-cache-status" class="text-[11px] text-slate-400">Önbellek durumu okunuyor…</div>' +
+            '<div class="flex items-center justify-between bg-white rounded-lg border border-slate-200 px-3 py-2"><span class="text-[11px] font-semibold text-slate-600">OCR motoru (çevrimdışı fiş okuma)</span><span id="ocr-cache-status" class="text-[10px] font-semibold text-slate-400">Kontrol ediliyor…</span></div>' +
+            '<button type="button" id="ocr-precache-btn" class="w-full bg-white border border-slate-200 text-slate-700 px-3 py-2 rounded-xl text-[12px] font-semibold">OCR dosyalarını indir (~5,6 MB)</button>' +
+            '<div class="flex flex-wrap gap-2">' +
+              '<button type="button" id="pwa-install-btn" class="hidden bg-slate-800 text-white px-3 py-2 rounded-xl text-[12px] font-semibold">Ana ekrana ekle</button>' +
+              '<button type="button" id="pwa-update-btn" class="hidden bg-blue-600 text-white px-3 py-2 rounded-xl text-[12px] font-semibold">Yeni sürümü uygula</button>' +
+            '</div>' +
+            '<p class="text-[11px] text-slate-400 leading-relaxed">Kayıtlarınız bu cihazda kalır. Çevrimdışıyken dolum, gider, gezi ve fotoğraflar çalışır; harita karoları, istasyon araması ve Google Haritalar internet ister.</p>' +
+          '</div>'
+        : '',
+      row({ icon: 'arrows-rotate', iconBg: '#dcfce7', iconFg: '#059669', title: 'Güncellemeleri denetle',
+            desc: 'Uygulamanın yeni sürümünü kontrol et', action: 'pwa-check-updates', arrow: true })
+    ].join(''));
 
     host.innerHTML = html;
     var drawerVersion = document.getElementById('drawer-app-version');
@@ -191,7 +193,7 @@
     refreshStorage();
     refreshOcr();
     refreshLocalBackups();
-    if (activeGroup === 'Bilgi' && window.YakitPWA) {
+    if (activeGroup === 'Bilgi' && pwaSettingsExpanded && window.YakitPWA) {
       window.YakitPWA.refreshStatus();
       window.YakitPWA.refreshOcrStatus();
     }
@@ -520,6 +522,18 @@
       case 'reset': if (window.resetDemoData) window.resetDemoData(); break;
       case 'licenses': window.open('./LICENSES.txt', '_blank'); break;
       // v11.0 — Bilgi / yasal ekranlar
+      case 'pwa-settings-toggle':
+        pwaSettingsExpanded = !pwaSettingsExpanded;
+        render();
+        if (pwaSettingsExpanded && window.YakitPWA) {
+          window.YakitPWA.refreshStatus();
+          window.YakitPWA.refreshOcrStatus();
+        }
+        break;
+      case 'pwa-check-updates':
+        if (window.YakitPWA && window.YakitPWA.checkForUpdates) window.YakitPWA.checkForUpdates();
+        else toast('Güncelleme denetimi şu anda kullanılamıyor');
+        break;
       case 'legal-help':
       case 'legal-changelog':
       case 'legal-about':
