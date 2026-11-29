@@ -46,7 +46,7 @@ ok('no third-party product refs', fuelio.length === 0, fuelio.join(', '));
 const settingsContext = {
   window: {},
   localStorage: { getItem: () => null, setItem: () => true, removeItem: () => true },
-  console, Date, Intl, Blob, URL, TextEncoder, TextDecoder, setTimeout, clearTimeout
+  console, Date, Intl, Blob, URL, TextEncoder, TextDecoder, atob, setTimeout, clearTimeout
 };
 runInNewContext(settings, settingsContext, { timeout: 3000 });
 const validateBackup = settingsContext.window.YakitSettings.validateBackup;
@@ -71,9 +71,46 @@ ok('backup rejects unknown active vehicle', !!validateBackup({
 ok('backup rejects malformed photo payload', !!validateBackup({
   ...validBackup, photos: { receipt1: 'data:text/html;base64,PGh0bWw+' }
 }));
+
 ok('backup accepts supported image data URL', validateBackup({
   ...validBackup, photos: { receipt1: 'data:image/jpeg;base64,/9j/2Q==' }
 }) === null);
+
+// A failed main-record write must restore the previous photo and state snapshot.
+let currentState = {
+  activeVehicleId: 'v1',
+  vehicles: [{ id: 'v1', name: 'Eski araç' }],
+  refuels: [], expenses: [], trips: [], reminders: [], recurring: [], budgets: {}
+};
+const oldPhoto = { id: 'old-photo', blob: new Blob(['old-photo'], { type: 'image/jpeg' }) };
+let currentPhotos = [oldPhoto];
+const restoreApi = {
+  getState: () => currentState,
+  getAllPhotos: async () => currentPhotos.slice(),
+  replaceAllPhotos: async (records) => { currentPhotos = records.slice(); },
+  replaceState: (next) => {
+    if (next.vehicles[0].id === 'v2') throw new Error('simulated storage failure');
+    currentState = next;
+  }
+};
+settingsContext.window.YakitApp = restoreApi;
+let rollbackObserved = false;
+try {
+  await settingsContext.window.YakitSettings.restoreBackup({
+    ...validBackup,
+    state: {
+      activeVehicleId: 'v2',
+      vehicles: [{ id: 'v2', name: 'Yeni araç' }],
+      refuels: [], expenses: [], trips: [], reminders: [], recurring: [], budgets: {}
+    },
+    photos: { newPhoto: 'data:image/jpeg;base64,/9j/2Q==' }
+  }, { safety: false });
+} catch (e) {
+  rollbackObserved = currentState.vehicles[0].id === 'v1' &&
+    currentPhotos.length === 1 && currentPhotos[0].id === 'old-photo';
+}
+ok('restore rolls back state and photos after write failure', rollbackObserved);
+
 
 ok('backup rejects unsupported format version', !!validateBackup({
   ...validBackup, version: 99
