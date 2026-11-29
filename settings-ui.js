@@ -31,8 +31,10 @@
     } else if (opts.arrow) {
       right = '<i class="fa-solid fa-chevron-right text-slate-300 text-xs shrink-0"></i>';
     }
-    var tag = opts.action ? 'button' : 'div';
-    var attrs = opts.action ? ' type="button" data-action="' + esc(opts.action) + '"' : '';
+    // Ana satır toggle içeriyorsa div olmalı: button içinde button HTML açısından geçersizdir.
+    // Toggle'ın kendi butonu data-action olayını taşır ve satırın sağında kalır.
+    var tag = opts.action && !opts.toggle ? 'button' : 'div';
+    var attrs = opts.action && !opts.toggle ? ' role="group"' : '';
     return '<' + tag + attrs + ' class="w-full flex items-center gap-3 px-3.5 py-3 text-left ' +
       (opts.action ? 'hover:bg-slate-50 active:bg-slate-100 cursor-pointer' : '') + ' transition">' +
       '<span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background:' + iconBg + ';color:' + iconFg + '">' +
