@@ -563,7 +563,7 @@
         <!-- 8. AYARLAR GÖRÜNÜMÜ (v7) -->
         <section id="view-maintenance" class="hidden space-y-3 pt-1">
             <div class="flex items-center justify-between px-1">
-                <button type="button" onclick="switchView('home')" aria-label="Geri" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600"><i class="fa-solid fa-arrow-left text-sm"></i></button>
+                <button type="button" onclick="toggleDrawer(true)" aria-label="Ana menüyü aç" title="Ana menü" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600"><i class="fa-solid fa-arrow-left text-sm"></i></button>
                 <h2 class="font-bold text-slate-800 text-base">Bakım Hatırlatıcıları</h2>
                 <div class="w-8"></div>
             </div>
@@ -582,7 +582,7 @@
     </main>
 
     <!-- Yüzen Ekle (+) Butonu -->
-    <button onclick="toggleActionSheet(true)" aria-label="Yeni kayıt ekle" title="Ekle" class="absolute bottom-16 right-4 w-[52px] h-[52px] rounded-2xl bg-slate-800 hover:bg-slate-900 text-white shadow-lg flex items-center justify-center transition transform active:scale-95 z-20">
+    <button id="global-add-button" onclick="toggleActionSheet(true)" aria-label="Yeni kayıt ekle" title="Ekle" class="absolute bottom-16 right-4 w-[52px] h-[52px] rounded-2xl bg-slate-800 hover:bg-slate-900 text-white shadow-lg flex items-center justify-center transition transform active:scale-95 z-20">
         <i class="fa-solid fa-plus text-xl"></i>
     </button>
 
@@ -2093,6 +2093,10 @@
             const pill = activeBtn.querySelector('.nav-pill');
             if (pill) pill.classList.add('bg-slate-200/90');
         }
+
+        const addButton = document.getElementById('global-add-button');
+        if (addButton) addButton.classList.toggle('hidden', viewName === 'settings');
+        if (viewName === 'settings') toggleActionSheet(false);
 
         renderAll();
         if (viewName === 'reports') updateStorageInfo();
