@@ -29,9 +29,18 @@ const cacheVer = (sw.match(/CACHE_VERSION = '([^']+)'/) || [])[1];
 ok('version match', appVer && appVer === cacheVer, appVer + ' / ' + cacheVer);
 
 const settingsUi = readFileSync(join(root, 'settings-ui.js'), 'utf8');
-ok('settings defaults to Ana tercihler', /var activeGroup = 'Ana tercihler'/.test(settingsUi));
+ok('settings defaults to Genel tercihler', /var activeGroup = 'Genel tercihler'/.test(settingsUi));
 ok('settings renders only selected category', /if \(key !== activeGroup\) return ''/.test(settingsUi));
 ok('settings category navigation validates selection', /SETTINGS_GROUPS\.indexOf\(key\) === -1/.test(settingsUi) && /activeGroup = key/.test(settingsUi));
+
+const indexHtml = readFileSync(join(root, 'index.html'), 'utf8');
+const pwaJs = readFileSync(join(root, 'pwa.js'), 'utf8');
+ok('drawer records icon uses bundled glyph', /fa-list-ul w-5 text-center text-slate-500"><\/i>Kayıtlar/.test(indexHtml));
+ok('drawer data icon uses bundled glyph', /fa-database w-5 mr-1 text-center text-slate-500"><\/i><span>Veri/.test(indexHtml));
+ok('drawer shows current app version', /id="drawer-app-version"/.test(indexHtml) && /drawerVersion\.textContent = 'v' \+ S\.APP_VERSION/.test(settingsUi));
+ok('PWA controls moved to Info settings', /Çevrimdışı kullanım ve PWA/.test(settingsUi) && !/id="pwa-check-btn"/.test(indexHtml));
+ok('PWA buttons use delegated events', /document\.addEventListener\('click', \(event\) =>/.test(pwaJs) && /target\.id === 'pwa-check-btn'/.test(pwaJs));
+ok('update check appears in Info PWA panel', /id="pwa-check-btn"[^>]*>Güncellemeleri denetle/.test(settingsUi));
 ok('OCR cache preserved', /OCR_VERSION = '6\.0\.0'/.test(sw));
 
 const shellBlock = (sw.match(/const APP_SHELL = \[([\s\S]*?)\];/) || [])[1] || '';
