@@ -1,8 +1,8 @@
-# Oktanote v11.6.0 — Bilgi menüsü ve PWA alt menüsü
+# Oktanote v11.6.1 — Tüm ekranlarda ana sayfaya dönüş
 
 v11.5.1’de ana gezinme ve Ayarlar ekranı açılır-kapanır gruplara dönüştürüldü. Dosya yedekleme ve cihaz içi otomatik yedekleme tek “Yedekler” başlığında birleştirildi. Yedeği paylaşma, şifreli yedek ve saklama sayısı seçenekleri arayüzden kaldırıldı.
 
-## v11.6.0 değişiklikleri
+## v11.6.1 değişiklikleri\n- Tüm alt ekranlara ortak geri düğmesi eklendi; her zaman Ana sayfa ekranına döner.\n- Taşıtlarım, Analiz/İstatistikler ve geri düğmesi eksik diğer ekranlarda gezinme tutarlı hale getirildi.\n\n## v11.6.0 değişiklikleri
 - Bilgi ekranında çevrimdışı/PWA ayrıntıları ayrı ve açılır bir alt menüye taşındı.
 - Güncellemeleri denetle ayrı bir Bilgi menü satırı oldu.
 - Bilgi menüsü istenen sıraya göre düzenlendi.
