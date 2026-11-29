@@ -1,4 +1,4 @@
-/* Oktanote v11.4 — şifreli yedek (AES-GCM + PBKDF2, tamamen cihazda) */
+/* Oktanote v11.5 — şifreli yedek (AES-GCM + PBKDF2, tamamen cihazda) */
 (function () {
   'use strict';
   var ITER = 210000;
@@ -7,6 +7,9 @@
   function b64(buf) { var a = new Uint8Array(buf), s = ''; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }
   function unb64(str) { var s = atob(str), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
   async function keyFrom(password, salt, iter) {
+    if (typeof password !== 'string' || password.length < 6 || password.length > 1024) {
+      throw new Error('Parola 6–1024 karakter arasında olmalıdır.');
+    }
     var enc = new TextEncoder();
     var base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iter || ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
