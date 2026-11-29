@@ -9,12 +9,12 @@
 (function () {
   'use strict';
 
-  var DOC_VERSION = '1.0';
-  var EFFECTIVE = '2026-11-15';
+  var DOC_VERSION = '1.1';
+  var EFFECTIVE = '2026-11-29';
   var DEVELOPER_TR = 'Oktanote geliştiricisi';
   var DEVELOPER_EN = 'the Oktanote developer';
   var EMAIL = 'o.elver@gmail.com';
-  var REPO = 'https://github.com/ozzkkk/yakittakipv.10.3';
+  var REPO = 'https://github.com/ozzkkk/OktaNote-v11.4.1';
 
   function lang(l) {
     if (l === 'tr' || l === 'en') return l;
@@ -193,8 +193,8 @@
       'Veri sorumlusu: ' + DEVELOPER_TR + '. İletişim: ' + EMAIL + '. Uygulamanın bir tüzel kişiliği, çağrı merkezi veya veri koruma görevlisi atanmasını gerektiren bir örgütü yoktur.'
     ] },
     { h: 'Özet: verileriniz cihazınızda', p: [
-      'Oktanote, kayıtlarınızı SUNUCUYA GÖNDERMEZ. Dolum, gider, gezi, araç, bakım kayıtlarınız, ayarlarınız ve fiş fotoğraflarınız yalnızca kendi cihazınızda, tarayıcının localStorage ve IndexedDB alanında saklanır.',
-      'Geliştirici bu kayıtlara erişemez, göremez, kopyalayamaz, analiz edemez veya üçüncü kişilerle paylaşamaz. Uygulamada kullanıcı hesabı, oturum açma, analitik, reklam veya izleme kodu yoktur.'
+      'Oktanote; dolum, gider, gezi, araç, bakım kayıtlarınızı, ayarlarınızı ve fiş fotoğraflarınızı uygulamanın kendi sunucusuna yüklemez; bunlar tarayıcının localStorage ve IndexedDB alanında cihazınızda saklanır. Ancak hava durumu, konum/yer arama ve harita gibi isteğe bağlı internet özellikleri kullanıldığında ilgili teknik sorgular üçüncü taraf servislerine gönderilebilir.',
+      'Geliştiricinin bu yerel kayıtlara doğrudan erişimi yoktur. Uygulamada kullanıcı hesabı, oturum açma, analitik, reklam veya izleme kodu yoktur. Üçüncü taraf servislerinin kendi sunucu günlükleri ve IP adresinizi görmesi, ilgili servislerin politikalarına tabidir.'
     ] },
     { h: 'Cihazınızda tutulan veri kategorileri', p: [
       'Araç bilgileri: ad, tür, simge, plaka benzeri etiket (girerseniz), sayaç değeri, depo kapasitesi, yakıt türü.',
@@ -275,7 +275,7 @@
     ] },
     { h: 'Summary: your data stays on your device', p: [
       'Oktanote DOES NOT SEND your records to a server. Fill-ups, expenses, trips, vehicles, maintenance, settings and receipt photos are stored only on your own device, in the browser\'s localStorage and IndexedDB.',
-      'The Developer cannot access, view, copy, analyse or share those records. There is no user account, sign-in, analytics, advertising or tracking code in the App.'
+      'The Developer has no direct access to those local records. There is no user account, sign-in, analytics, advertising or tracking code in the App. Third-party providers may receive their service requests and see your IP address under their own policies.'
     ] },
     { h: 'Categories of data kept on your device', p: [
       'Vehicle data: name, type, icon, a plate-like label if you enter one, odometer, tank capacity, fuel type.',
@@ -353,6 +353,18 @@
   // DEĞİŞİKLİK GÜNLÜĞÜ
   // ==================================================================
   var CHANGELOG = [
+    { v: '11.5.0', date: '2026-11-29', tr: [
+      'Yedek geri yükleme öncesinde araç, kayıt listeleri, ayarlar ve fotoğraf verileri daha kapsamlı doğrulanır; olağan dışı kayıt sayıları ve bozuk fotoğraflar reddedilir.',
+      'Geri yükleme sırasında fotoğraflar, ayarlar veya ana kayıtlar yazılamazsa önceki durum geri alınmaya çalışılır; kayıt yazma hataları artık sessizce yutulmaz.',
+      'Şifreli yedeklerde KDF, iterasyon, salt, IV ve dosya boyutu kontrolleri eklendi.',
+      'Gizlilik açıklaması ve depo bağlantısı güncellendi.'
+    ], en: [
+      'Backup restore now validates vehicle, record-list, settings and photo data more thoroughly; malformed photos and unusual record counts are rejected.',
+      'If photo, settings or main-record writes fail during restore, the previous state is rolled back where possible; record-write failures are no longer silently ignored.',
+      'Encrypted backups now validate KDF, iteration count, salt, IV and file size.',
+      'Privacy disclosure and repository link updated.'
+    ] },
+
     { v: '11.4.1', date: '2026-11-13', tr: [
       'Araç silme düzeltildi: son araç da silinebilir; araçla bağlı dolum, gider, gezi, bakım, tekrarlayan gider ve bütçe kayıtları temizlenir. Uygulama için boş bir başlangıç aracı oluşturulur.',
       'Tüm verileri sıfırla artık demo verileri yüklemez; kayıtları, araçları, fotoğrafları, ayarları ve uygulama içi yedekleri temizleyip boş başlangıca döner.',
@@ -738,11 +750,11 @@
     var rows = l === 'en'
       ? [['App', 'Oktanote'], ['Version', v], ['Developer', DEVELOPER_EN], ['Contact', EMAIL],
          ['Receipt engine', 'Tesseract.js — runs on your device, offline'], ['Measured OCR accuracy', '62/72 fields (86%) on a 12-receipt test set'],
-         ['Your data', 'Only on this device (localStorage + IndexedDB)'], ['Server', 'None'],
+         ['Your records', 'Stored locally; optional service queries go to providers'], ['Oktanote data server', 'None'],
          ['Terms version', DOC_VERSION + ' · ' + enDate(EFFECTIVE)], ['Source', REPO]]
       : [['Uygulama', 'Oktanote'], ['Sürüm', v], ['Geliştirici', DEVELOPER_TR], ['İletişim', EMAIL],
          ['Fiş motoru', 'Tesseract.js — cihazınızda, çevrimdışı çalışır'], ['Ölçülen OCR doğruluğu', '12 fişlik test kümesinde 62/72 alan (%86)'],
-         ['Verileriniz', 'Yalnızca bu cihazda (localStorage + IndexedDB)'], ['Sunucu', 'Yok'],
+         ['Kayıtlarınız', 'Cihazda saklanır; isteğe bağlı servis sorguları sağlayıcılara gider'], ['Oktanote veri sunucusu', 'Yok'],
          ['Koşullar sürümü', DOC_VERSION + ' · ' + trDate(EFFECTIVE)], ['Kaynak', REPO]];
     var out = '<div class="flex items-center gap-3 mb-3">' +
       '<div class="w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-gauge-high text-xl"></i></div>' +
