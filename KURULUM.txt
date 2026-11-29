@@ -1,4 +1,4 @@
-OKTANOTE v11.5.1 — SADE MENÜ VE YEDEKLEME DÜZENİ\n========================================================\n\nBU GÜNCELLEMEDE\n- Ana menü, Kayıtlar / Analiz / Araç yönetimi / Uygulama açılır başlıklarına ayrıldı.\n- Ayarlar içindeki bölümler açılır-kapanır menülere dönüştürüldü.\n- Dosya yedekleme ve cihaz içi otomatik yedekleme tek Yedekler bölümünde toplandı.\n- Yedeği paylaşma, şifreli yedek ve saklanacak yedek sayısı seçenekleri arayüzden kaldırıldı.\n\nÖNCEKİ v11.5.0 DEĞİŞİKLİKLERİ
+OKTANOTE v11.5.8 — AYARLAR KATEGORİ GÖRÜNÜMÜ\n========================================================\n\nBU GÜNCELLEMEDE\n- Ana menü, Kayıtlar / Analiz / Araç yönetimi / Uygulama açılır başlıklarına ayrıldı.\n- Ayarlar içindeki bölümler açılır-kapanır menülere dönüştürüldü.\n- Dosya yedekleme ve cihaz içi otomatik yedekleme tek Yedekler bölümünde toplandı.\n- Yedeği paylaşma, şifreli yedek ve saklanacak yedek sayısı seçenekleri arayüzden kaldırıldı.\n\nÖNCEKİ v11.5.0 DEĞİŞİKLİKLERİ
 ========================================================
 
 BU GÜNCELLEMEDE
