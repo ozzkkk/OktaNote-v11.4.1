@@ -610,9 +610,18 @@
             </div>
         </div>
         <div class="flex-1 overflow-y-auto py-3 px-3 space-y-2 text-sm">
-            <button onclick="switchView('home'); toggleDrawer(false)" class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl bg-slate-100 text-slate-900 font-semibold">
-                <i class="fa-solid fa-house w-5 text-center text-slate-700"></i><span>Ana sayfa</span>
-            </button>
+            <div class="space-y-1">
+                <button type="button" onclick="toggleDrawerGroup('settings')" aria-expanded="false" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
+                    <span class="flex items-center gap-3.5"><i class="fa-solid fa-gear w-5 text-center text-slate-500"></i>Ayarlar</span>
+                    <i class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform" data-drawer-chevron="settings"></i>
+                </button>
+                <div data-drawer-panel="settings" class="hidden ml-4 pl-3 border-l border-slate-200 space-y-1">
+                    <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Genel tercihler'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-sliders w-5 mr-1 text-center text-slate-500"></i><span>Genel tercihler</span></button>
+                    <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Hava durumu'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-cloud-sun w-5 mr-1 text-center text-slate-500"></i><span>Hava durumu</span></button>
+                    <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Yedekler'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-database w-5 mr-1 text-center text-slate-500"></i><span>Yedekler</span></button>
+                    <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Fiş okuma (OCR)'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-receipt w-5 mr-1 text-center text-slate-500"></i><span>Fiş okuma (OCR)</span></button>
+                </div>
+            </div>
             <div class="space-y-1">
                 <button type="button" onclick="toggleDrawerGroup('records')" aria-expanded="false" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
                     <span class="flex items-center gap-3.5"><i class="fa-solid fa-list-ul w-5 text-center text-slate-500"></i>Kayıtlar</span>
@@ -624,6 +633,9 @@
                     <button onclick="switchView('trips'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600"><i class="fa-solid fa-route w-5 mr-2 text-center"></i>Gezi kaydı</button>
                 </div>
             </div>
+            <button onclick="switchView('calculator'); toggleDrawer(false)" class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
+                <i class="fa-solid fa-calculator w-5 text-center text-slate-500"></i><span>Yolculuk hesaplayıcı</span>
+            </button>
             <div class="space-y-1">
                 <button type="button" onclick="toggleDrawerGroup('analysis')" aria-expanded="false" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
                     <span class="flex items-center gap-3.5"><i class="fa-solid fa-chart-pie w-5 text-center text-slate-500"></i>Analiz</span>
@@ -632,7 +644,6 @@
                 <div data-drawer-panel="analysis" class="hidden ml-4 pl-3 border-l border-slate-200 space-y-1">
                     <button onclick="switchView('stats'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600"><i class="fa-solid fa-chart-column w-5 mr-2 text-center"></i>İstatistikler</button>
                     <button onclick="switchView('reports'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600"><i class="fa-solid fa-file-lines w-5 mr-2 text-center"></i>Rapor oluştur</button>
-                    <button onclick="switchView('calculator'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600"><i class="fa-solid fa-calculator w-5 mr-2 text-center"></i>Yolculuk Hesaplayıcı</button>
                 </div>
             </div>
             <div class="space-y-1">
@@ -645,20 +656,12 @@
                     <button onclick="switchView('maintenance'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600"><i class="fa-solid fa-gears w-5 mr-2 text-center"></i>Bakım</button>
                 </div>
             </div>
-            <div class="space-y-1">
-                <button type="button" onclick="toggleDrawerGroup('settings')" aria-expanded="false" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
-                    <span class="flex items-center gap-3.5"><i class="fa-solid fa-gear w-5 text-center text-slate-500"></i>Ayarlar</span>
-                    <i class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform" data-drawer-chevron="settings"></i>
-                </button>
-                <div data-drawer-panel="settings" class="hidden ml-4 pl-3 border-l border-slate-200 space-y-1">
-                    <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Genel tercihler'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-sliders w-5 mr-1 text-center text-slate-500"></i><span>Genel tercihler</span></button>
-                    <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Hava durumu'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-cloud-sun w-5 mr-1 text-center text-slate-500"></i><span>Hava durumu</span></button>
-                    <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Yedekler'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-database w-5 mr-1 text-center text-slate-500"></i><span>Yedekler</span></button>
-                    <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Fiş okuma (OCR)'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-receipt w-5 mr-1 text-center text-slate-500"></i><span>Fiş okuma (OCR)</span></button>
-                    <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Veri'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-table-cells-large w-5 mr-1 text-center text-slate-500"></i><span>Veri</span></button>
-                    <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Bilgi'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-circle-info w-5 mr-1 text-center text-slate-500"></i><span>Bilgi</span></button>
-                </div>
-            </div>
+            <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Veri'); toggleDrawer(false)" class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
+                <i class="fa-solid fa-table-cells-large w-5 text-center text-slate-500"></i><span>Veri</span>
+            </button>
+            <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Bilgi'); toggleDrawer(false)" class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
+                <i class="fa-solid fa-circle-info w-5 text-center text-slate-500"></i><span>Bilgi</span>
+            </button>
             <button onclick="openContactModal(); toggleDrawer(false)" class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
                 <i class="fa-solid fa-envelope w-5 text-center text-slate-500"></i><span>İletişim</span>
             </button>
