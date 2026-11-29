@@ -44,8 +44,8 @@
       '</span>' + right + '</' + tag + '>';
   }
 
-  var SETTINGS_GROUPS = ['Ana tercihler', 'Hava durumu', 'Yedekler', 'Fiş okuma (OCR)', 'Veri', 'Bilgi'];
-  var activeGroup = 'Ana tercihler';
+  var SETTINGS_GROUPS = ['Genel tercihler', 'Hava durumu', 'Yedekler', 'Fiş okuma (OCR)', 'Veri', 'Bilgi'];
+  var activeGroup = 'Genel tercihler';
   var expandedGroups = Object.create(null);
   expandedGroups[activeGroup] = true;
 
@@ -75,7 +75,7 @@
 
     var html = '';
 
-    html += group('Ana tercihler', [
+    html += group('Genel tercihler', [
       row({ icon: 'sliders', iconBg: '#e0e7ff', iconFg: '#4f46e5', title: 'Dil',
             desc: 'Arayüz dili / Interface language', badge: s.language === 'en' ? 'English' : 'Türkçe', action: 'language', arrow: true }),
       row({ icon: 'circle-info', iconBg: '#e0e7ff', iconFg: '#4f46e5', title: 'Tema',
@@ -165,12 +165,36 @@
             desc: 'KVKK ve GDPR kapsamında aydınlatma', action: 'legal-privacy', arrow: true }),
       row({ icon: 'file-lines', iconBg: '#ddd6fe', iconFg: '#5b21b6', title: 'Açık kaynak lisansları',
             desc: 'Tesseract, Leaflet, Inter, Font Awesome, Open-Meteo', action: 'legal-licenses', arrow: true })
-    ].join(''));
+    ].join('') + 
+      '<div class="p-4 bg-slate-50 border-t border-slate-100 space-y-2">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<span class="text-[12px] font-semibold text-slate-700 flex items-center gap-2"><i class="fa-solid fa-circle-play text-slate-400"></i> Çevrimdışı kullanım ve PWA</span>' +
+          '<span id="pwa-sw-status" class="text-[10px] font-semibold text-slate-500">Kontrol ediliyor…</span>' +
+        '</div>' +
+        '<div id="pwa-cache-status" class="text-[10px] text-slate-400">Önbellek durumu okunuyor…</div>' +
+        '<div class="flex items-center justify-between bg-white rounded-lg border border-slate-200 px-2.5 py-2">' +
+          '<span class="text-[10px] font-semibold text-slate-600">OCR motoru (çevrimdışı fiş okuma)</span>' +
+          '<span id="ocr-cache-status" class="text-[10px] font-semibold text-slate-400">kontrol ediliyor…</span>' +
+        '</div>' +
+        '<button type="button" id="ocr-precache-btn" class="w-full bg-white border border-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-[11px] font-semibold">OCR dosyalarını indir (~5,6 MB)</button>' +
+        '<div class="flex flex-wrap gap-2">' +
+          '<button type="button" id="pwa-install-btn" class="hidden bg-slate-800 text-white px-3 py-1.5 rounded-xl text-[11px] font-semibold">Ana ekrana ekle</button>' +
+          '<button type="button" id="pwa-update-btn" class="hidden bg-blue-600 text-white px-3 py-1.5 rounded-xl text-[11px] font-semibold">Yeni sürümü uygula</button>' +
+          '<button type="button" id="pwa-check-btn" class="bg-white border border-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-[11px] font-semibold">Güncellemeleri denetle</button>' +
+        '</div>' +
+        '<p class="text-[10px] text-slate-400 leading-relaxed">Kayıtlarınız bu cihazda kalır. Çevrimdışıyken dolum, gider, gezi ve fotoğraflar çalışır; harita karoları, istasyon araması ve Google Haritalar internet ister.</p>' +
+      '</div>');
 
     host.innerHTML = html;
+    var drawerVersion = document.getElementById('drawer-app-version');
+    if (drawerVersion) drawerVersion.textContent = 'v' + S.APP_VERSION;
     refreshStorage();
     refreshOcr();
     refreshLocalBackups();
+    if (activeGroup === 'Bilgi' && window.YakitPWA) {
+      window.YakitPWA.refreshStatus();
+      window.YakitPWA.refreshOcrStatus();
+    }
   }
 
   // ---------- uygulama içi yedek listesi ----------
@@ -775,8 +799,8 @@
   }
 
   function openGroup(title) {
-    var key = String(title || 'Ana tercihler');
-    if (SETTINGS_GROUPS.indexOf(key) === -1) key = 'Ana tercihler';
+    var key = String(title || 'Genel tercihler');
+    if (SETTINGS_GROUPS.indexOf(key) === -1) key = 'Genel tercihler';
     activeGroup = key;
     Object.keys(expandedGroups).forEach(function (name) { expandedGroups[name] = name === key; });
     expandedGroups[key] = true;

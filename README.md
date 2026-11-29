@@ -1,10 +1,16 @@
-# Oktanote v11.5.8 — ayarlar kategori görünümü
+# Oktanote v11.5.9 — menü ve PWA düzeni
 
 v11.5.1’de ana gezinme ve Ayarlar ekranı açılır-kapanır gruplara dönüştürüldü. Dosya yedekleme ve cihaz içi otomatik yedekleme tek “Yedekler” başlığında birleştirildi. Yedeği paylaşma, şifreli yedek ve saklama sayısı seçenekleri arayüzden kaldırıldı.
 
+## v11.5.9 değişiklikleri
+- Kayıtlar ve Veri menülerine Font Awesome alt kümesinde bulunan simgeler atandı.
+- Çevrimdışı/PWA araçları Ayarlar → Bilgi bölümüne taşındı; güncelleme denetimi de burada.
+- Uygulama sürümü ana menü başlığında gösterilir.
+- Ana tercihler kategorisi Genel tercihler olarak adlandırıldı.
+
 ## v11.5.8 değişiklikleri
 - Ayarlar ekranında yalnızca ana menüden seçilen kategori gösterilir; diğer kategori başlıkları ve içerikleri ekranda yer kaplamaz.
-- Ayarlar ilk açıldığında varsayılan olarak yalnızca Ana tercihler görünür.
+- Ayarlar ilk açıldığında varsayılan olarak yalnızca Genel tercihler görünür.
 - Kategori geçişi seçili grubu değiştirir; ayar kayıtları ve diğer özellikler korunur.
 
 ## v11.5.1 değişiklikleri

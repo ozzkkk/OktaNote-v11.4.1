@@ -265,16 +265,21 @@
   window.addEventListener('online', () => { state.dismissedOffline = false; refreshStatus(); });
   window.addEventListener('offline', () => { state.dismissedOffline = false; refreshStatus(); });
 
+  // PWA controls live in the dynamically rendered Settings → Bilgi section.
+  // Delegate events so the controls work even when created after DOMContentLoaded.
+  document.addEventListener('click', (event) => {
+    const target = event.target && event.target.closest
+      ? event.target.closest('#pwa-install-btn, #pwa-update-btn, #pwa-check-btn, #ocr-precache-btn')
+      : null;
+    if (!target) return;
+    if (target.id === 'pwa-install-btn') promptInstall();
+    else if (target.id === 'pwa-update-btn') applyUpdate();
+    else if (target.id === 'pwa-check-btn') checkForUpdates();
+    else if (target.id === 'ocr-precache-btn') precacheOcr();
+  });
+
   document.addEventListener('DOMContentLoaded', () => {
     ensureBanner();
-    const installBtn = $('pwa-install-btn');
-    const updateBtn = $('pwa-update-btn');
-    const checkBtn = $('pwa-check-btn');
-    if (installBtn) installBtn.addEventListener('click', promptInstall);
-    if (updateBtn) updateBtn.addEventListener('click', applyUpdate);
-    if (checkBtn) checkBtn.addEventListener('click', checkForUpdates);
-    const ocrBtn = $('ocr-precache-btn');
-    if (ocrBtn) ocrBtn.addEventListener('click', precacheOcr);
     refreshStatus();
     registerSW();
     setTimeout(refreshOcrStatus, 1200);

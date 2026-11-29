@@ -242,7 +242,7 @@
     '₺ değerinde bir kayıt bulundu': '₺ record found', '(aynı sayaç)': '(same odometer)',
     'Bu dolum kaydı silinecek. Emin misiniz?': 'This fill-up record will be deleted. Are you sure?',
     // ayarlar
-    'Ana tercihler': 'General preferences', 'Mesafe birimi': 'Distance unit', 'Hacim birimi': 'Volume unit',
+    'Genel tercihler': 'General preferences', 'Mesafe birimi': 'Distance unit', 'Hacim birimi': 'Volume unit',
     'Tüketim birimi': 'Consumption unit', 'Para birimi': 'Currency', 'Tarih biçimi': 'Date format',
     'Haftanın ilk günü': 'First day of week', 'Varsayılan sayfa': 'Default page',
     'Kilometre veya mil': 'Kilometers or miles', 'Litre, ABD galonu veya İngiliz galonu': 'Liters, US gallons or UK gallons',

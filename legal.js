@@ -574,10 +574,10 @@
       'İsterseniz "Şifreli yedek al" ile dosyayı parola ile şifreleyebilirsiniz; geri yüklemede parola gerekir.'
     ] },
     { h: 'Birimler, dil ve tarih', p: [
-      'Ayarlar → Ana tercihler: mesafe (km/mil), hacim (L/galon), tüketim (L/100km, km/L, MPG), para birimi, tarih biçimi ve haftanın ilk günü.',
+      'Ayarlar → Genel tercihler: mesafe (km/mil), hacim (L/galon), tüketim (L/100km, km/L, MPG), para birimi, tarih biçimi ve haftanın ilk günü.',
       'Kayıtlar içeride her zaman km ve litre olarak saklanır; birimi değiştirmek geçmişi bozmaz, yalnızca gösterimi değiştirir.',
       'Dil Türkçe veya İngilizce seçilebilir; yasal metinler ve bu kılavuz da seçilen dilde açılır.',
-      'Tema (Açık/Koyu/Sistem) ve yerel bildirimler Ana tercihler’dedir.'
+      'Tema (Açık/Koyu/Sistem) ve yerel bildirimler Genel tercihler’dedir.'
     ] },
     { h: 'İnternet isteyen özellikler', p: [
       'Hava durumu (Open-Meteo) yalnızca seçilen şehrin koordinatını gönderir. Şehir Ayarlar → Hava durumu bölümünden seçilir; 81 il internetsiz listelenir.',
@@ -585,7 +585,7 @@
       'Fiş okuma, kayıtlar, istatistikler, grafikler, yedekleme ve bu kılavuz internet gerektirmez.'
     ] },
     { h: 'Sorun giderme', p: [
-      'Ekran eski görünüyorsa Menü → Rapor oluştur → "Güncellemeleri denetle", ardından "Yeni sürümü uygula" düğmesine basın; kayıtlarınız silinmez.',
+      'Ekran eski görünüyorsa Menü → Ayarlar → Bilgi → "Güncellemeleri denetle", ardından "Yeni sürümü uygula" düğmesine basın; kayıtlarınız silinmez.',
       'Fiş okuma başlamıyorsa OCR dosyalarının indirilmiş olduğundan emin olun; çevrimdışıysanız bir kez internetle açın.',
       'Depolama uyarısı alırsanız fotoğraflar yer kaplıyor olabilir: Ayarlar → Veri → Depolama bölümünden kullanımı görün, yedek alıp eski fotoğrafları kaldırın.',
       'Klavye ile gezinirken Esc en üstteki pencereyi kapatır, Tab odağını pencere içinde tutar; ekran okuyucu için tüm alanlar adlandırılmıştır.'
