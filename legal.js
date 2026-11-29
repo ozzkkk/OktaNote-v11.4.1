@@ -353,6 +353,15 @@
   // DEĞİŞİKLİK GÜNLÜĞÜ
   // ==================================================================
   var CHANGELOG = [
+    { v: '11.6.1', date: '2026-11-29', tr: [
+      'Tüm alt ekranlara ortak geri düğmesi eklendi; düğme her zaman doğrudan Ana sayfa ekranına döner.',
+      'Taşıtlarım, Analiz/İstatistikler, Dolumlar ve diğer ekranlarda eksik olan geri düğmesi tamamlandı.',
+      'Ayarlar ve Bakım ekranlarındaki eski geri okları, yan menüyü açmak yerine ana sayfaya dönen ortak düğmeyle birleştirildi.'
+    ], en: [
+      'A shared back button was added to all secondary screens and always returns directly to Home.',
+      'Missing back buttons on Vehicles, Analysis/Statistics, Timeline and other screens were added.',
+      'The old back arrows on Settings and Maintenance were replaced by the shared Home button.'
+    ] },
     { v: '11.5.0', date: '2026-11-29', tr: [
       'Yedek geri yükleme öncesinde araç, kayıt listeleri, ayarlar ve fotoğraf verileri daha kapsamlı doğrulanır; olağan dışı kayıt sayıları ve bozuk fotoğraflar reddedilir.',
       'Geri yükleme sırasında fotoğraflar, ayarlar veya ana kayıtlar yazılamazsa önceki durum geri alınmaya çalışılır; kayıt yazma hataları artık sessizce yutulmaz.',
