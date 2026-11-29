@@ -148,6 +148,14 @@
     <!-- Ana İçerik Alanı -->
     <main class="flex-1 overflow-y-auto no-scrollbar px-4 pb-24 space-y-4">
 
+        <!-- Tüm alt ekranlarda ortak ana sayfaya dönüş düğmesi -->
+        <div id="view-backbar" class="hidden flex items-center gap-2 px-1 pt-1">
+            <button type="button" onclick="switchView('home')" aria-label="Ana sayfaya dön" title="Ana sayfa" class="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600 transition">
+                <i class="fa-solid fa-arrow-left text-base"></i>
+            </button>
+            <span class="text-xs font-semibold text-slate-500">Ana sayfa</span>
+        </div>
+
         <!-- 1. ANA SAYFA GÖRÜNÜMÜ -->
         <section id="view-home" class="space-y-4 pt-1">
             <div id="backup-reminder" class="hidden"></div>
@@ -544,17 +552,14 @@
 
         <!-- 8. AYARLAR GÖRÜNÜMÜ (v7) -->
         <section id="view-maintenance" class="hidden space-y-3 pt-1">
-            <div class="flex items-center justify-between px-1">
-                <button type="button" onclick="toggleDrawer(true)" aria-label="Ana menüyü aç" title="Ana menü" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600"><i class="fa-solid fa-arrow-left text-sm"></i></button>
+            <div class="px-1">
                 <h2 class="font-bold text-slate-800 text-base">Bakım Hatırlatıcıları</h2>
-                <div class="w-8"></div>
             </div>
             <div id="maintenance-body" class="space-y-3"></div>
         </section>
 
         <section id="view-settings" class="hidden space-y-3 pt-1">
-            <div class="flex items-center gap-2 px-1">
-                <button type="button" onclick="toggleActionSheet(false); toggleDrawer(true)" aria-label="Ana menüyü aç" title="Ana menü" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600"><i class="fa-solid fa-arrow-left text-sm"></i></button>
+            <div class="px-1">
                 <h2 class="font-bold text-slate-800 text-base">Ayarlar</h2>
             </div>
             <div id="settings-body" class="space-y-4"></div>
@@ -2059,6 +2064,8 @@
 
     function switchView(viewName) {
         openTimelineMenuId = null;
+        const backBar = document.getElementById('view-backbar');
+        if (backBar) backBar.classList.toggle('hidden', viewName === 'home');
         const views = ['home', 'timeline', 'calculator', 'stats', 'trips', 'reports', 'vehicles', 'maintenance', 'settings'];
         views.forEach(v => {
             const el = document.getElementById('view-' + v);
