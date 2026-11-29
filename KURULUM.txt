@@ -30,13 +30,11 @@ YÜKLENECEK DOSYALAR
 
 ADIMLAR
 1. Önce mevcut kayıtların yedeğini alın (Ayarlar > Yedekleme).
-2. `oktanote-v1141.zip` dosyasını açın.
-3. GitHub’da `ozzkkk/OktaNote-v11.4.1` > `main` > Add file > Upload files.
-4. ZIP’teki tüm dosyaları aynı dizin yapısıyla yükleyin; commit edin.
-5. `sw.js` dosyasını bu commit’e dahil etmeyin. Ardından yalnızca `sw.js`’i
-   ayrı yükleyip commit edin.
-6. Pages/Actions başarılı olduktan sonra 1–2 dakika bekleyin. Uygulamayı açıp
-   Rapor oluştur > Güncellemeleri denetle (veya sayfayı yenile) seçin.
+2. v11.5 henüz test aşamasındadır; bu dalı `main` üzerine elle yüklemeyin.
+3. Geliştirme ve testler GitHub Pull Request #1 üzerinden yürütülür:
+   https://github.com/ozzkkk/OktaNote-v11.4.1/pull/1
+4. PR onaylanıp `main` dalına birleştirilmeden GitHub Pages sürümü değişmez.
+5. Birleştirme kararı verildiğinde yayın paketi ve güncel kurulum adımları ayrıca hazırlanır.
 7. Ayarlar > Hakkında bölümünde sürüm **11.5.0** görünmeli.
 8. Düzenle ekranında “Aracı Sil”i deneyin. Tüm verileri silmek için Ayarlar >
    Veri > Tüm verileri sıfırla kullanılır. Her iki işlem de onay sorar.
