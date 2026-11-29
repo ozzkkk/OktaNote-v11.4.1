@@ -7,7 +7,7 @@
 
   var SETTINGS_KEY = 'yakitTakipSettings';
   // v10.9: tek kaynak — sürüm her yerde buradan okunur
-  var APP_VERSION = '11.4.1';
+  var APP_VERSION = '11.5.0';
 
   var DEFAULTS = {
     distanceUnit: 'km',        // 'km' | 'mi'
@@ -492,7 +492,7 @@
     var oldState = JSON.parse(JSON.stringify(api.getState()));
     var oldSettings = get();
     var oldPhotos = null;
-    if (preparedPhotos.length && api.getAllPhotos) oldPhotos = await api.getAllPhotos();
+    if (o.photos !== false && obj.photos && api.getAllPhotos) oldPhotos = await api.getAllPhotos();
 
     var safety = null;
     if (o.safety !== false) {
@@ -503,7 +503,7 @@
     }
 
     try {
-      if (preparedPhotos.length) {
+      if (o.photos !== false && obj.photos) {
         if (api.replaceAllPhotos) {
           await api.replaceAllPhotos(preparedPhotos);
         } else if (api.putPhoto) {
