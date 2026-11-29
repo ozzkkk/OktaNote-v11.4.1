@@ -663,7 +663,7 @@
     'Çevrimdışı durum': 'Offline status',
     'OCR dosyalarını indir (~5,6 MB)': 'Download OCR files (~5.6 MB)',
     'Ana ekrana ekle': 'Add to home screen',
-    'Yeni sürümü uygula': 'Apply new version'
+    'Yeni sürümü uygula': 'Apply new version',
     'Üçüncü taraf bileşen bildirimleri': 'Third-party component notices',
     'Diğer okumalar:': 'Other readings:',
     'Değer uygulandı — kontrol edin': 'Value applied — please check',
