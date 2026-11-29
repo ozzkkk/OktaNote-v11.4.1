@@ -42,9 +42,16 @@
       '</span>' + right + '</' + tag + '>';
   }
 
+  var expandedGroups = Object.create(null);
   function group(title, rows) {
-    return '<div>' + (title ? '<div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide px-1 mb-1.5">' + esc(title) + '</div>' : '') +
-      '<div class="bg-white rounded-2xl shadow-sm border border-slate-100 divide-y divide-slate-100 overflow-hidden">' + rows + '</div></div>';
+    var key = String(title || 'other');
+    var open = !!expandedGroups[key];
+    return '<section class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">' +
+      '<button type="button" data-group-toggle="' + esc(key) + '" aria-expanded="' + (open ? 'true' : 'false') + '" ' +
+      'class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50 transition">' +
+      '<span class="text-[12px] font-bold text-slate-700">' + esc(title) + '</span>' +
+      '<i class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform ' + (open ? 'rotate-180' : '') + '"></i></button>' +
+      '<div data-group-panel="' + esc(key) + '" class="' + (open ? '' : 'hidden ') + 'border-t border-slate-100 divide-y divide-slate-100">' + rows + '</div></section>';
   }
 
   // ---------- ana ayarlar ekranı ----------
@@ -96,29 +103,18 @@
             toggle: true, value: s.weatherAuto, action: 'toggle-weather-auto' })
     ].join(''));
 
-    html += group('Yedekleme', [
+    html += group('Yedekler', [
       row({ icon: 'clock-rotate-left', iconBg: '#f1f5f9', iconFg: '#64748b', title: 'Son yedek', desc: lastBackup }),
-      row({ icon: 'download', iconBg: '#dbeafe', iconFg: '#2563eb', title: 'Yedek al (dosya indir)',
+      row({ icon: 'download', iconBg: '#dbeafe', iconFg: '#2563eb', title: 'Dosyaya yedek al',
             desc: 'Tüm kayıtlar ve fotoğraflar tek JSON dosyasında', action: 'backup-download', arrow: true }),
-      row({ icon: 'share-nodes', iconBg: '#dcfce7', iconFg: '#059669', title: 'Yedeği paylaş',
-            desc: 'Google Drive, WhatsApp, e-posta — Android paylaş menüsü', action: 'backup-share', arrow: true }),
-      row({ icon: 'upload', iconBg: '#fef3c7', iconFg: '#d97706', title: 'Yedekten geri yükle',
-            desc: 'Bir yedek dosyası seçin; önce özeti gösterilir', action: 'backup-restore', arrow: true }),
-      row({ icon: 'lock', iconBg: '#dcfce7', iconFg: '#059669', title: 'Şifreli yedek al',
-            desc: 'Parola ile AES-GCM şifreli dosya', action: 'secure-backup', arrow: true }),
-      row({ icon: 'lock', iconBg: '#dcfce7', iconFg: '#059669', title: 'Şifreli yedekten geri yükle',
-            desc: 'Şifreli yedek dosyası + parola', action: 'secure-restore', arrow: true }),
-      row({ icon: 'triangle-exclamation', iconBg: '#fee2e2', iconFg: '#dc2626', title: 'Otomatik yedek hatırlatması',
-            desc: '30 gün geçtiyse ana ekranda uyarı göster', toggle: true, value: s.autoBackupReminder, action: 'toggle-reminder' })
-    ].join(''));
-
-    html += group('Uygulama içi yedekler', [
-      row({ icon: 'clock-rotate-left', iconBg: '#dcfce7', iconFg: '#059669', title: 'Otomatik yedek',
+      row({ icon: 'upload', iconBg: '#fef3c7', iconFg: '#d97706', title: 'Dosyadan geri yükle',
+            desc: 'JSON yedek dosyasını seçin; önce özeti gösterilir', action: 'backup-restore', arrow: true }),
+      row({ icon: 'clock-rotate-left', iconBg: '#dcfce7', iconFg: '#059669', title: 'Otomatik cihaz yedekleme',
             desc: 'Uygulama açılışında günde 1 kez, internet gerekmez', toggle: true, value: s.autoLocalBackup, action: 'toggle-local-backup' }),
-      row({ icon: 'floppy-disk', iconBg: '#e0e7ff', iconFg: '#4f46e5', title: 'Saklanacak yedek sayısı',
-            desc: 'Eskiler otomatik silinir', badge: String(s.localBackupKeep), action: 'local-keep', arrow: true }),
-      row({ icon: 'camera', iconBg: '#dbeafe', iconFg: '#2563eb', title: 'Şimdi yedek al',
+      row({ icon: 'camera', iconBg: '#dbeafe', iconFg: '#2563eb', title: 'Şimdi cihaz yedeği al',
             desc: 'Tüm kayıtlar ve fotoğraflar cihaz içinde saklanır', action: 'local-backup-now', arrow: true }),
+      row({ icon: 'triangle-exclamation', iconBg: '#fee2e2', iconFg: '#dc2626', title: 'Yedekleme hatırlatması',
+            desc: '30 gün geçtiyse ana ekranda uyarı göster', toggle: true, value: s.autoBackupReminder, action: 'toggle-reminder' }),
       '<div id="local-backup-list" class="px-3.5 py-3 text-[11px] text-slate-400">Yedekler yükleniyor…</div>'
     ].join(''));
 
@@ -466,23 +462,11 @@
       case 'toggle-local-backup':
         S.set('autoLocalBackup', !s.autoLocalBackup); render();
         toast(S.get().autoLocalBackup ? 'Otomatik yedek açık' : 'Otomatik yedek kapalı'); break;
-      case 'local-keep':
-        openPicker('Saklanacak yedek sayısı', [
-          { value: '7', label: '7 yedek', desc: 'Yaklaşık 1 hafta' },
-          { value: '14', label: '14 yedek', desc: 'Yaklaşık 2 hafta' },
-          { value: '30', label: '30 yedek', desc: 'Yaklaşık 1 ay' }
-        ], String(s.localBackupKeep), function (v) {
-          S.set('localBackupKeep', Number(v));
-          if (S.pruneLocalBackups) S.pruneLocalBackups(Number(v)).then(refreshLocalBackups);
-          toast('En fazla ' + v + ' yedek saklanacak');
-        });
-        break;
       case 'local-backup-now': await doLocalBackup(); break;
       case 'retry-auto-backup': await retryAutoBackup(); break;
       case 'local-restore': await pickLocalRestore(id); break;
       case 'local-delete': await doLocalDelete(id); break;
       case 'backup-download': await doBackup('download'); break;
-      case 'backup-share': await doBackup('share'); break;
       case 'backup-restore': pickRestoreFile(); break;
       case 'ocr-download':
         if (window.YakitPWA && window.YakitPWA.precacheOcr) {
@@ -501,8 +485,6 @@
       case 'budget': if (window.YakitBudget) YakitBudget.openSettings(); break;
       case 'recurring': if (window.YakitBudget) YakitBudget.openRecurring(); break;
       case 'station-compare': if (window.YakitStations) YakitStations.open(); break;
-      case 'secure-backup': if (window.YakitSecureBackup) YakitSecureBackup.exportPrompt(); break;
-      case 'secure-restore': if (window.YakitSecureBackup) YakitSecureBackup.importPrompt(); break;
       case 'reset': if (window.resetDemoData) window.resetDemoData(); break;
       case 'licenses': window.open('./LICENSES.txt', '_blank'); break;
       // v11.0 — Bilgi / yasal ekranlar
@@ -749,6 +731,17 @@
     var host = document.getElementById('settings-body');
     if (!host) return;
     host.addEventListener('click', function (e) {
+      var groupButton = e.target.closest('[data-group-toggle]');
+      if (groupButton) {
+        var key = groupButton.dataset.groupToggle;
+        expandedGroups[key] = !expandedGroups[key];
+        groupButton.setAttribute('aria-expanded', expandedGroups[key] ? 'true' : 'false');
+        var panel = host.querySelector('[data-group-panel="' + key + '"]');
+        if (panel) panel.classList.toggle('hidden', !expandedGroups[key]);
+        var chevron = groupButton.querySelector('.fa-chevron-down');
+        if (chevron) chevron.classList.toggle('rotate-180', !!expandedGroups[key]);
+        return;
+      }
       var el = e.target.closest('[data-action]');
       if (el) handle(el.dataset.action, el.dataset.id);
     });

@@ -1,4 +1,14 @@
-# Oktanote v11.5.0 — yedekleme ve geri yükleme güvenliği
+# Oktanote v11.5.1 — sade menü ve yedekleme düzeni
+
+v11.5.1’de ana gezinme ve Ayarlar ekranı açılır-kapanır gruplara dönüştürüldü. Dosya yedekleme ve cihaz içi otomatik yedekleme tek “Yedekler” başlığında birleştirildi. Yedeği paylaşma, şifreli yedek ve saklama sayısı seçenekleri arayüzden kaldırıldı.
+
+## v11.5.1 değişiklikleri
+- Ana menü seçenekleri Kayıtlar, Analiz, Araç yönetimi ve Uygulama başlıkları altında toplandı.
+- Ayarlar bölümleri açılır-kapanır hâle getirildi.
+- Dosya yedeği ve uygulama içi cihaz yedekleri tek Yedekler grubunda birleştirildi.
+- Gereksiz yedek paylaşma, şifreli yedek ve saklama sayısı seçenekleri kaldırıldı.
+
+## v11.5.0 — yedekleme ve geri yükleme güvenliği
 
 v11.4’ün üzerine gelen bakım sürümüdür. Araç silme artık son aracı da destekler;
 araçla ilişkili kayıtlar temizlenir. “Tüm verileri sıfırla” demo verileri yüklemek
