@@ -20,9 +20,27 @@
     return { format: 'oktanote-encrypted-backup', version: 1, kdf: 'PBKDF2-SHA256', iterations: ITER, salt: b64(salt), iv: b64(iv), ciphertext: b64(ct), createdAt: new Date().toISOString() };
   }
   async function decryptPayload(obj, password) {
-    if (!obj || obj.format !== 'oktanote-encrypted-backup') throw new Error('Bu bir Oktanote şifreli yedeği değil.');
-    var key = await keyFrom(password, unb64(obj.salt), obj.iterations || ITER);
-    var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(obj.iv) }, key, unb64(obj.ciphertext));
+    if (!obj || typeof obj !== 'object' || obj.format !== 'oktanote-encrypted-backup' || obj.version !== 1) {
+      throw new Error('Bu bir desteklenen Oktanote şifreli yedeği değil.');
+    }
+    if (obj.kdf !== 'PBKDF2-SHA256') throw new Error('Şifreleme yöntemi desteklenmiyor.');
+    var iterations = Number(obj.iterations);
+    if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) {
+      throw new Error('Yedekteki anahtar türetme ayarı güvenli sınırların dışında.');
+    }
+    if (typeof password !== 'string' || password.length < 6 || password.length > 1024) {
+      throw new Error('Parola uzunluğu geçersiz.');
+    }
+    if (typeof obj.salt !== 'string' || typeof obj.iv !== 'string' ||
+        typeof obj.ciphertext !== 'string' || obj.ciphertext.length > 220 * 1024 * 1024) {
+      throw new Error('Şifreli yedek verisi eksik veya izin verilen boyutu aşıyor.');
+    }
+    var salt = unb64(obj.salt), iv = unb64(obj.iv), ciphertext = unb64(obj.ciphertext);
+    if (salt.length !== 16 || iv.length !== 12 || ciphertext.length < 16) {
+      throw new Error('Şifreli yedek başlığı geçersiz.');
+    }
+    var key = await keyFrom(password, salt, iterations);
+    var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, ciphertext);
     return JSON.parse(new TextDecoder().decode(pt));
   }
   function passwordModal(title, onSubmit, extra) {
@@ -40,7 +58,7 @@
     });
   }
   function exportPrompt() {
-    if (!crypto || !crypto.subtle) { toast('Şifreli yedek için güvenli bağlam (HTTPS) gerekir'); return; }
+    if (!window.crypto || !window.crypto.subtle) { toast('Şifreli yedek için güvenli bağlam (HTTPS) gerekir'); return; }
     passwordModal('Şifreli yedek al', async function (pass) {
       var status = document.getElementById('sb-status'); status.textContent = 'Şifreleniyor…';
       try {
