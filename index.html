@@ -662,16 +662,12 @@
                     <button onclick="switchView('maintenance'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600"><i class="fa-solid fa-gears w-5 mr-2 text-center"></i>Bakım</button>
                 </div>
             </div>
-            <div class="space-y-1">
-                <button type="button" onclick="toggleDrawerGroup('app')" aria-expanded="false" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
-                    <span class="flex items-center gap-3.5"><i class="fa-solid fa-sliders w-5 text-center text-slate-500"></i>Uygulama</span>
-                    <i class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform" data-drawer-chevron="app"></i>
-                </button>
-                <div data-drawer-panel="app" class="hidden ml-4 pl-3 border-l border-slate-200 space-y-1">
-                    <button onclick="switchView('settings'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600"><i class="fa-solid fa-gear w-5 mr-2 text-center"></i>Ayarlar</button>
-                    <button onclick="openContactModal(); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600"><i class="fa-solid fa-envelope w-5 mr-2 text-center"></i>İletişim</button>
-                </div>
-            </div>
+            <button onclick="switchView('settings'); toggleDrawer(false)" class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
+                <i class="fa-solid fa-gear w-5 text-center text-slate-500"></i><span>Ayarlar</span>
+            </button>
+            <button onclick="openContactModal(); toggleDrawer(false)" class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
+                <i class="fa-solid fa-envelope w-5 text-center text-slate-500"></i><span>İletişim</span>
+            </button>
         </div>
         <div class="p-4 border-t border-slate-100 space-y-1">
             <button onclick="resetDemoData()" class="w-full text-xs text-slate-400 hover:text-rose-600 py-1.5 transition">Varsayılan Verilere Sıfırla</button>
