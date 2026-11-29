@@ -1,5 +1,5 @@
-OKTANOTE v11.6.0 — BİLGİ MENÜSÜ VE PWA ALT MENÜSÜ
-- Kayıtlar ve Veri menülerine görünür simgeler eklendi.
+OKTANOTE v11.6.1 — TÜM EKRANLARDA ANA SAYFAYA DÖNÜŞ
+- Tüm alt ekranlara ortak geri düğmesi eklendi; her zaman Ana sayfaya döner.\n- Taşıtlarım, Analiz/İstatistikler ve diğer ekranlarda geri düğmesi tutarlı hale getirildi.\n- Kayıtlar ve Veri menülerine görünür simgeler eklendi.
 - Çevrimdışı/PWA ayarları ve OCR çevrimdışı hazırlığı Ayarlar → Bilgi altına taşındı.
 - Güncellemeleri denetle seçeneği Bilgi bölümüne alındı.
 - Uygulama sürümü ana menü başlığında gösterilir.
