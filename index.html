@@ -3473,13 +3473,23 @@
     window.YakitApp = {
         getState: () => state,
         replaceState: (next) => {
-            // loadState'in şema doğrulamasından geçirmek için geçici olarak yazıp oku
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch (e) {}
-            state = loadState();
+            // Başarısız localStorage yazımını sessizce geçme: yedek geri yükleme
+            // işleminin yarım başarılı görünmesini engelle.
+            const serialized = JSON.stringify(next);
+            if (!serialized || !Array.isArray(next && next.vehicles)) {
+                throw new Error('Geri yüklenecek ana kayıt yapısı geçersiz');
+            }
+            localStorage.setItem(STORAGE_KEY, serialized);
+            const loaded = loadState();
+            if (!loaded || !Array.isArray(loaded.vehicles) || !loaded.vehicles.length) {
+                throw new Error('Geri yüklenen kayıtlar doğrulanamadı');
+            }
+            state = loaded;
             sessionAddedPhotoIds.clear();
             photoUrlCache.forEach((url, id) => revokePhotoUrl(id));
-            saveState();
+            if (!saveState()) throw new Error('Geri yüklenen kayıtlar kalıcı olarak kaydedilemedi');
             renderAll();
+            return true;
         },
         getAllPhotos: async () => {
             const db = await openPhotoDb();
@@ -3490,6 +3500,17 @@
             });
         },
         putPhoto: async (id, blob) => { await idbPutPhoto(id, blob); },
+        replaceAllPhotos: async (records) => {
+            if (!Array.isArray(records)) throw new Error('Fotoğraf listesi geçersiz');
+            await idbClearPhotos();
+            for (const rec of records) {
+                if (!rec || rec.id == null || !(rec.blob instanceof Blob)) {
+                    throw new Error('Fotoğraf kaydı geçersiz');
+                }
+                await idbPutPhoto(String(rec.id), rec.blob);
+            }
+            return records.length;
+        },
         storageInfo: async () => {
             const s = await idbPhotoStats();
             return { text: `${s.count} fotoğraf · ${(s.bytes/1048576).toFixed(2)} MB` };
