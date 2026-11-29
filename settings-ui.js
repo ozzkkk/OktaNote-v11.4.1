@@ -46,7 +46,7 @@
   function group(title, rows) {
     var key = String(title || 'other');
     var open = !!expandedGroups[key];
-    return '<section class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">' +
+    return '<section data-group-section="' + esc(key) + '" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">' +
       '<button type="button" data-group-toggle="' + esc(key) + '" aria-expanded="' + (open ? 'true' : 'false') + '" ' +
       'class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50 transition">' +
       '<span class="text-[12px] font-bold text-slate-700">' + esc(title) + '</span>' +
@@ -766,7 +766,15 @@
     }
   }
 
+  function openGroup(title) {
+    expandedGroups[String(title)] = true;
+    render();
+    var section = document.querySelector('[data-group-section="' + String(title).replace(/"/g, '\\"') + '"]');
+    if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   window.YakitSettingsUI = {
+    openGroup: openGroup,
     openCityPicker: openCityPicker,
     render: render, init: init, handle: handle,
     openIconPicker: openIconPicker,
