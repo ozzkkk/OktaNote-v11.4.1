@@ -1,4 +1,9 @@
-OKTANOTE v11.5.8 — AYARLAR KATEGORİ GÖRÜNÜMÜ\n========================================================\n\nBU GÜNCELLEMEDE\n- Ayarlar ekranında yalnızca seçilen kategori gösterilir; diğer kategoriler ekranda görünmez.\n- Ayarlar ilk açıldığında yalnızca Ana tercihler görünür.\n- Ana menü, Kayıtlar / Analiz / Araç yönetimi / Uygulama açılır başlıklarına ayrıldı.\n- Ayarlar içindeki bölümler açılır-kapanır menülere dönüştürüldü.\n- Dosya yedekleme ve cihaz içi otomatik yedekleme tek Yedekler bölümünde toplandı.\n- Yedeği paylaşma, şifreli yedek ve saklanacak yedek sayısı seçenekleri arayüzden kaldırıldı.\n\nÖNCEKİ v11.5.0 DEĞİŞİKLİKLERİ
+OKTANOTE v11.5.9 — MENÜ VE PWA DÜZENİ\n========================================================\n\nBU GÜNCELLEMEDE
+- Kayıtlar ve Veri menülerine görünür simgeler eklendi.
+- Çevrimdışı/PWA ayarları ve OCR çevrimdışı hazırlığı Ayarlar → Bilgi altına taşındı.
+- Güncellemeleri denetle seçeneği Bilgi bölümüne alındı.
+- Uygulama sürümü ana menü başlığında gösterilir.
+- Ana tercihler kategorisi Genel tercihler olarak adlandırıldı.\n- Ayarlar ekranında yalnızca seçilen kategori gösterilir; diğer kategoriler ekranda görünmez.\n- Ayarlar ilk açıldığında yalnızca Genel tercihler görünür.\n- Ana menü, Kayıtlar / Analiz / Araç yönetimi / Uygulama açılır başlıklarına ayrıldı.\n- Ayarlar içindeki bölümler açılır-kapanır menülere dönüştürüldü.\n- Dosya yedekleme ve cihaz içi otomatik yedekleme tek Yedekler bölümünde toplandı.\n- Yedeği paylaşma, şifreli yedek ve saklanacak yedek sayısı seçenekleri arayüzden kaldırıldı.\n\nÖNCEKİ v11.5.0 DEĞİŞİKLİKLERİ
 ========================================================
 
 BU GÜNCELLEMEDE
