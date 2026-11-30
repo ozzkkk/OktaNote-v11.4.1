@@ -69,6 +69,7 @@
       var result = client.auth.onAuthStateChange(function (event, session) {
         if (event === 'PASSWORD_RECOVERY') recoveryMode = true;
         if (event === 'SIGNED_OUT') recoveryMode = false;
+        renderDrawerMenu(session);
         if (!document.getElementById(MODAL_ID) || document.getElementById(MODAL_ID).classList.contains('hidden')) return;
         if (recoveryMode) renderPasswordUpdate();
         else renderAccount(session);
@@ -97,11 +98,8 @@
           '<div class="mt-1 text-xs text-emerald-700 break-all">' + esc(session.user.email || 'E-posta bilgisi yok') + '</div>' +
         '</div>' +
         '<p class="text-xs text-slate-500">Yerel kayıtlarınız bu cihazda korunuyor. Bulut senkronizasyonu ayrıca kurulacak ve siz açmadıkça çalışmayacak.</p>' +
-        '<button type="button" data-auth-signout data-auth-submit class="w-full rounded-xl bg-slate-800 px-4 py-3 text-sm font-semibold text-white">Oturumu kapat</button>' +
         baseNotice() +
       '</div>');
-    var out = document.querySelector('#' + MODAL_ID + ' [data-auth-signout]');
-    if (out) out.addEventListener('click', signOut);
   }
   function renderForm(mode, message) {
     recoveryMode = false;
@@ -214,17 +212,49 @@
     } catch (e) { status(e.message || 'Şifre sıfırlama e-postası gönderilemedi.', true); }
     finally { setBusy(false); }
   }
-  async function signOut() {
+  function renderDrawerMenu(session) {
+    var statusEl = document.getElementById('drawer-account-status');
+    var emailEl = document.getElementById('drawer-account-email');
+    var loginBtn = document.getElementById('drawer-account-open');
+    var logoutBtn = document.getElementById('drawer-account-signout');
+    if (!statusEl || !emailEl || !loginBtn || !logoutBtn) return;
+    var user = session && session.user;
+    statusEl.textContent = user ? 'Oturum açık' : 'Oturum kapalı';
+    statusEl.className = 'text-[11px] font-semibold ' + (user ? 'text-emerald-700' : 'text-slate-500');
+    emailEl.textContent = user ? (user.email || 'E-posta bilgisi yok') : 'Henüz giriş yapılmadı';
+    loginBtn.classList.toggle('hidden', !!user);
+    logoutBtn.classList.toggle('hidden', !user);
+  }
+  async function refreshDrawerMenu() {
+    try {
+      var c = await getClient();
+      var result = await c.auth.getSession();
+      if (result.error) throw result.error;
+      renderDrawerMenu(result.data.session);
+    } catch (e) {
+      var statusEl = document.getElementById('drawer-account-status');
+      if (statusEl) { statusEl.textContent = 'Hesap bilgisi alınamadı'; statusEl.className = 'text-[11px] font-semibold text-rose-600'; }
+    }
+  }
+  async function signOut(fromDrawer) {
     if (busy) return;
     try {
       setBusy(true);
       var c = await getClient();
       var result = await c.auth.signOut();
       if (result.error) throw result.error;
-      renderForm('signin', 'Oturum kapatıldı. Cihazınızdaki kayıtlarınız korunuyor.');
-    } catch (e) { status(e.message || 'Oturum kapatılamadı.', true); }
-    finally { setBusy(false); }
+      if (fromDrawer) {
+        renderDrawerMenu(null);
+        if (window.showToast) window.showToast('Oturum kapatıldı. Cihazınızdaki kayıtlarınız korunuyor.');
+      } else {
+        renderForm('signin', 'Oturum kapatıldı. Cihazınızdaki kayıtlarınız korunuyor.');
+      }
+    } catch (e) {
+      if (fromDrawer) { if (window.showToast) window.showToast(e.message || 'Oturum kapatılamadı.'); }
+      else status(e.message || 'Oturum kapatılamadı.', true);
+    } finally { setBusy(false); }
   }
+  async function signOutFromMenu() { return signOut(true); }
   async function open() {
     try {
       renderLoading();
@@ -238,7 +268,7 @@
     }
   }
 
-  window.YakitAuth = { open: open, getSession: async function () {
+  window.YakitAuth = { open: open, refreshDrawerMenu: refreshDrawerMenu, signOutFromMenu: signOutFromMenu, getSession: async function () {
     var c = await getClient();
     var result = await c.auth.getSession();
     if (result.error) throw result.error;
