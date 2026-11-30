@@ -31,6 +31,7 @@
     <script src="./ocr.js" defer></script>
     <script src="./guards.js"></script>
     <script src="./settings.js"></script>
+    <script src="./data-safety.js"></script>
     <script src="./i18n.js"></script>
     <script src="./settings-ui.js" defer></script>
     <script src="./maintenance.js" defer></script>
@@ -1454,6 +1455,18 @@
         </div>
     </div>
 
+    <div id="data-recovery-modal" style="z-index:94;position:fixed" class="hidden inset-0 bg-slate-950/80 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-3">
+        <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-shield-halved text-xl"></i></div>
+        <h2 class="font-bold text-slate-900">Kayıt güvenliği uyarısı</h2>
+        <p class="text-xs text-slate-600 leading-relaxed">Cihazdaki kayıtlar okunurken sorun algılandı. Eski kayıtların üzerine yazılmasını önlemek için kayıt işlemleri geçici olarak durduruldu.</p>
+        <p id="data-recovery-reason" class="text-[10px] text-amber-700 break-words"></p>
+        <button id="data-recovery-export" type="button" onclick="downloadDataRecoveryBackup()" class="w-full bg-slate-900 text-white py-3 rounded-xl text-xs font-bold">Mevcut kayıt dosyasını dışa aktar</button>
+        <button type="button" onclick="closeDataRecoveryNotice()" class="w-full border border-slate-200 text-slate-700 py-2.5 rounded-xl text-xs font-semibold">Uyarıyı kapat (kayıtlar korunur)</button>
+        <p class="text-[10px] text-slate-400">Dosyayı saklayın. Ardından Ayarlar → Yedekler bölümünden geçerli bir yedeği geri yükleyebilirsiniz.</p>
+      </div>
+    </div>
+
     <div id="exit-screen" style="z-index:95;position:fixed" class="hidden absolute inset-0 bg-slate-900 flex flex-col items-center justify-center text-center p-8 gap-4">
         <div class="w-16 h-16 rounded-2xl bg-white/10 text-white flex items-center justify-center"><i class="fa-solid fa-power-off text-2xl"></i></div>
         <div class="text-white font-bold text-lg">Çıkış yapıldı</div>
@@ -1469,6 +1482,8 @@
 
 <script>
     const STORAGE_KEY = 'yakit_takip_data_v1';
+    let dataRecoveryRequired = false, dataRecoveryRaw = null, dataRecoveryReason = '';
+
 
     const defaultState = {
         activeVehicleId: 'v1',
@@ -1511,10 +1526,18 @@
     // kullanıcı isteğiyle gelir; internet yoksa son kullanılanlar ve manuel giriş çalışır.
 
     function loadState() {
+        let saved = null;
         try {
-            const saved = localStorage.getItem(STORAGE_KEY);
+            saved = localStorage.getItem(STORAGE_KEY);
             if (saved) {
-                const parsed = JSON.parse(saved);
+                const inspection = window.YakitDataSafety.inspect(saved);
+                if (!inspection.ok) {
+                    dataRecoveryRequired = true; dataRecoveryRaw = saved; dataRecoveryReason = inspection.reason;
+                    console.error('Kayıt kurtarma gerekli:', inspection.reason);
+                    return JSON.parse(JSON.stringify(defaultState));
+                }
+                dataRecoveryRequired = false; dataRecoveryRaw = null; dataRecoveryReason = '';
+                const parsed = inspection.data;
                 // Şema doğrulama: eksik/bozuk alanları varsayılanlarla birleştir
                 if (parsed && typeof parsed === 'object') {
                     const merged = {
@@ -1550,12 +1573,18 @@
                 }
             }
         } catch (e) {
+            dataRecoveryRequired = true; dataRecoveryRaw = saved;
+            dataRecoveryReason = 'Kayıt okunurken hata oluştu: ' + (e && e.message ? e.message : 'bilinmeyen hata');
             console.error('Veri yükleme hatası:', e);
         }
         return JSON.parse(JSON.stringify(defaultState));
     }
 
     function saveState() {
+        if (dataRecoveryRequired) {
+            showToast('⚠️ Eski kayıt korunuyor. Önce kurtarma/yedekleme işlemi yapın.');
+            return false;
+        }
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             return true;
@@ -1579,6 +1608,7 @@
             refuels: [], expenses: [], trips: [], reminders: [], budgets: {}, recurring: []
         };
         state.activeVehicleId = state.vehicles[0].id;
+        dataRecoveryRequired = false; dataRecoveryRaw = null; dataRecoveryReason = '';
         recentStations = [];
         try {
             localStorage.removeItem(RECENT_STATIONS_KEY);
@@ -1595,6 +1625,32 @@
         renderAll();
         toggleDrawer(false);
         showToast('Tüm kayıtlar silindi; boş araçla başlandı');
+    }
+
+    function showDataRecoveryNotice() {
+        if (!dataRecoveryRequired) return;
+        const modal = document.getElementById('data-recovery-modal');
+        const reason = document.getElementById('data-recovery-reason');
+        const btn = document.getElementById('data-recovery-export');
+        if (reason) reason.textContent = dataRecoveryReason;
+        if (btn) btn.disabled = !dataRecoveryRaw;
+        if (modal) modal.classList.remove('hidden');
+    }
+    function closeDataRecoveryNotice() {
+        const modal = document.getElementById('data-recovery-modal');
+        if (modal) modal.classList.add('hidden');
+        showToast('Kayıt koruması etkin; geçerli yedek yüklenene kadar değişiklikler kaydedilmez.');
+    }
+    function downloadDataRecoveryBackup() {
+        if (!dataRecoveryRaw) { showToast('Dışa aktarılabilecek kayıt verisi bulunamadı.'); return; }
+        try {
+            const blob = new Blob([dataRecoveryRaw], { type: 'application/json' });
+            const url = URL.createObjectURL(blob), a = document.createElement('a');
+            a.href = url; a.download = 'oktanote-kurtarma-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            showToast('Mevcut kayıt dosyası dışa aktarıldı; güvenli yerde saklayın.');
+        } catch (e) { console.error('Kurtarma dışa aktarma hatası:', e); showToast('Kurtarma dosyası dışa aktarılamadı.'); }
     }
 
     function showToast(msg) {
@@ -4160,6 +4216,7 @@
     });
 
     window.addEventListener('DOMContentLoaded', () => {
+        showDataRecoveryNotice();
         renderAll();
         initPhotonBaseSetting();
         // v10.9: açılışta seçili şehrin hava durumunu sessizce güncelle
