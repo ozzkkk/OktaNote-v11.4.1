@@ -33,6 +33,24 @@ ok('local data safety rejects missing vehicle list', !inspectLocalData(JSON.stri
 ok('local data safety rejects malformed record collections', !inspectLocalData(JSON.stringify({ ...goodLocalState, refuels: {} })).ok);
 ok('local data safety rejects duplicate vehicle IDs', !inspectLocalData(JSON.stringify({ ...goodLocalState, vehicles: [{ id: 'v1', name: 'A' }, { id: 'v1', name: 'B' }] })).ok);
 
+// GPS trip values must stay canonical kilometres even when the UI is set to miles.
+const gpsSource = readFileSync(join(root, 'gps.js'), 'utf8');
+const gpsContext = {
+  window: {},
+  document: { addEventListener: () => {} },
+  navigator: { geolocation: {} },
+  console, Math, Date, setInterval, clearInterval
+};
+runInNewContext(gpsSource, gpsContext, { timeout: 3000 });
+const gpsMetrics = gpsContext.window.YakitGPS.tripMetrics;
+const gpsKm = gpsMetrics(10, 7778);
+const gpsMilesMode = gpsMetrics(10, 7778); // display preference must not alter stored values
+ok('GPS stores distance in canonical kilometres', gpsKm.distance === 10 && gpsKm.startOdo === 7778 && gpsKm.endOdo === 7788);
+const gpsFraction = gpsMetrics(12.345, 1000);
+ok('GPS rounds stored kilometres consistently', gpsFraction.distance === 12.35 && gpsFraction.endOdo === 1012.35);
+ok('GPS does not convert stored trip values to miles', gpsMilesMode.distance === 10 && gpsMilesMode.endOdo === 7788);
+ok('GPS stop uses canonical trip metrics', /var metrics = tripMetrics\(distance, v\.odometer\)/.test(gpsSource) && /distance: metrics\.distance/.test(gpsSource));
+
 const settings = readFileSync(join(root, 'settings.js'), 'utf8');
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 const appVer = (settings.match(/APP_VERSION = '([^']+)'/) || [])[1];

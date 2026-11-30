@@ -13,6 +13,17 @@
     var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
     return 2 * R * Math.asin(Math.sqrt(s));
   }
+  // GPS mesafesi ve sayaç değerleri uygulama genelinde daima km olarak saklanır.
+  // Seçili mil/km birimi yalnızca arayüzde gösterim için kullanılır.
+  function tripMetrics(distanceKm, startOdoKm) {
+    var canonicalDistanceKm = Math.round(Number(distanceKm || 0) * 100) / 100;
+    var start = Number(startOdoKm || 0);
+    return {
+      distance: canonicalDistanceKm,
+      startOdo: start,
+      endOdo: start + canonicalDistanceKm
+    };
+  }
   function supported() { return 'geolocation' in navigator; }
   function renderPanel() {
     var host = document.getElementById('gps-panel'); if (!host) return;
@@ -62,8 +73,7 @@
   function stop() {
     var s = st(); if (!s) return;
     var v = s.vehicles.find(function (x) { return x.id === s.activeVehicleId; }) || s.vehicles[0];
-    var km = Math.round(distance * 100) / 100;
-    var sdisp = S() && S().get().distanceUnit === 'mi' ? km * 0.621371 : km;
+    var metrics = tripMetrics(distance, v.odometer);
     var start = points[0], end = points[points.length - 1];
     var now = new Date();
     s.trips.push({
@@ -72,7 +82,7 @@
       end: end ? ('GPS ' + end.lat.toFixed(4) + ',' + end.lon.toFixed(4)) : 'GPS bitiş',
       startDate: now.toISOString().slice(0, 10), startTime: startedAt ? new Date(startedAt).toTimeString().slice(0, 5) : now.toTimeString().slice(0, 5),
       endDate: now.toISOString().slice(0, 10), endTime: now.toTimeString().slice(0, 5),
-      startOdo: v.odometer, endOdo: v.odometer + Math.round(sdisp), distance: Math.round(sdisp * 100) / 100,
+      startOdo: metrics.startOdo, endOdo: metrics.endOdo, distance: metrics.distance,
       category: 'Diğer', note: 'GPS ile ölçüldü · ' + points.length + ' nokta'
     });
     save(); cleanup(); points = []; distance = 0; startedAt = null;
@@ -80,5 +90,5 @@
     toast('GPS gezisi kaydedildi');
   }
   document.addEventListener('DOMContentLoaded', renderPanel);
-  window.YakitGPS = { supported: supported, start: start, stop: stop, cancel: cancel, renderPanel: renderPanel, haversine: haversine, state: function () { return { active: watchId != null, distance: distance, points: points.length }; } };
+  window.YakitGPS = { supported: supported, start: start, stop: stop, cancel: cancel, renderPanel: renderPanel, haversine: haversine, state: function () { return { active: watchId != null, distance: distance, points: points.length }; }, tripMetrics: tripMetrics };
 })();
