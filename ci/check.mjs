@@ -51,6 +51,40 @@ ok('GPS rounds stored kilometres consistently', gpsFraction.distance === 12.35 &
 ok('GPS does not convert stored trip values to miles', gpsMilesMode.distance === 10 && gpsMilesMode.endOdo === 7788);
 ok('GPS stop uses canonical trip metrics', /var metrics = tripMetrics\(distance, v\.odometer\)/.test(gpsSource) && /distance: metrics\.distance/.test(gpsSource));
 
+// Settings writes are transactional: failed storage must not report success or mutate memory.
+let settingsStorageValue = null;
+let failSettingsWrite = false;
+const settingsPersistenceContext = {
+  window: {},
+  localStorage: {
+    getItem: () => settingsStorageValue,
+    setItem: (_key, value) => { if (failSettingsWrite) throw new Error('quota exceeded'); settingsStorageValue = value; },
+    removeItem: () => { settingsStorageValue = null; }
+  },
+  console: { warn: () => {}, error: () => {} }, Date, Intl, Blob, URL, TextEncoder, TextDecoder, atob, setTimeout, clearTimeout
+};
+runInNewContext(settings, settingsPersistenceContext, { timeout: 3000 });
+const settingsApi = settingsPersistenceContext.window.YakitSettings;
+const originalDistanceUnit = settingsApi.get().distanceUnit;
+failSettingsWrite = true;
+const failedSetResult = settingsApi.set('distanceUnit', 'mi');
+ok('settings.set returns false when persistence fails', failedSetResult === false);
+ok('settings.set rolls back in-memory value after persistence failure', settingsApi.get().distanceUnit === originalDistanceUnit);
+const originalMany = settingsApi.get();
+const failedManyResult = settingsApi.setMany({ weatherCityId: '06', weatherCityName: 'Ankara', weatherLat: 39.9, weatherLon: 32.8 });
+ok('settings.setMany returns false when persistence fails', failedManyResult === false);
+const afterFailedMany = settingsApi.get();
+ok('settings.setMany rolls back all related values after persistence failure',
+  afterFailedMany.weatherCityId === originalMany.weatherCityId &&
+  afterFailedMany.weatherCityName === originalMany.weatherCityName &&
+  afterFailedMany.weatherLat === originalMany.weatherLat &&
+  afterFailedMany.weatherLon === originalMany.weatherLon);
+failSettingsWrite = false;
+ok('settings.set persists and returns true when storage succeeds', settingsApi.set('distanceUnit', 'mi') === true && settingsApi.get().distanceUnit === 'mi');
+ok('settings.setMany persists related values atomically',
+  settingsApi.setMany({ weatherCityId: '06', weatherCityName: 'Ankara', weatherLat: 39.9, weatherLon: 32.8 }) === true &&
+  settingsApi.get().weatherCityName === 'Ankara' && settingsApi.get().weatherLat === 39.9);
+
 const settings = readFileSync(join(root, 'settings.js'), 'utf8');
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 const appVer = (settings.match(/APP_VERSION = '([^']+)'/) || [])[1];
