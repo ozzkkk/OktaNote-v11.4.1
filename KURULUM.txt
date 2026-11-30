@@ -1,4 +1,10 @@
-OKTANOTE v11.9.0 — AYAR KAYDETME GÜVENİLİRLİĞİ
+OKTANOTE v12.0.0 — BİLDİRİM GÜVENİLİRLİĞİ
+- Bildirim gönderim kaydı yalnızca bildirim başarıyla oluşturulduktan sonra yazılır.
+- İzin/gönderim hatasında bildirim yeniden denenebilir.
+- Tarih hesapları cihazın yerel takvimine göre yapılır.
+- Bildirim ve tarih testleri eklendi.
+
+ÖNCEKİ v11.9.0 — AYAR KAYDETME GÜVENİLİRLİĞİ
 - Ayar kaydı başarısızsa önceki değerler korunur.
 - Kayıt hataları ekranda bildirilir.
 - Depolama hata senaryoları otomatik test edilir.
