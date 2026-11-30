@@ -223,15 +223,19 @@
     var emailEl = document.getElementById('drawer-account-email');
     var loginBtn = document.getElementById('drawer-account-open');
     var logoutBtn = document.getElementById('drawer-account-signout');
-    var manageBtn = document.getElementById('drawer-account-manage');
     if (!statusEl || !emailEl || !loginBtn || !logoutBtn) return;
     var user = session && session.user;
     statusEl.textContent = user ? 'Oturum açık' : 'Oturum kapalı';
     statusEl.className = 'text-[11px] font-semibold ' + (user ? 'text-emerald-700' : 'text-slate-500');
     emailEl.textContent = user ? (user.email || 'E-posta bilgisi yok') : 'Henüz giriş yapılmadı';
-    loginBtn.classList.toggle('hidden', !!user);
+    loginBtn.classList.remove('hidden');
+    var actionLabel = loginBtn.querySelector('#drawer-account-action-label');
+    var actionIcon = loginBtn.querySelector('#drawer-account-action-icon');
+    if (actionLabel) actionLabel.textContent = user ? 'Hesap ve bulut ayarları' : 'Giriş yap';
+    if (actionIcon) actionIcon.className = user
+      ? 'fa-solid fa-cloud-arrow-up w-5 mr-1 text-center'
+      : 'fa-solid fa-right-to-bracket w-5 mr-1 text-center text-slate-500';
     logoutBtn.classList.toggle('hidden', !user);
-    if (manageBtn) manageBtn.classList.toggle('hidden', !user);
   }
   async function refreshDrawerMenu() {
     try {
