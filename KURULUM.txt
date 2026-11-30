@@ -1,4 +1,9 @@
-OKTANOTE v11.7.0 — YEREL KAYIT KURTARMA KORUMASI
+OKTANOTE v11.8.0 — GPS MESAFE BİRİMİ DÜZELTMESİ
+- GPS gezisi mesafesi ve sayaç değerleri daima kilometre olarak saklanır.
+- Mil seçimi yalnızca ekrandaki gösterimi etkiler.
+- GPS birim dönüşümü için otomatik testler eklendi.
+
+ÖNCEKİ v11.7.0 — YEREL KAYIT KURTARMA KORUMASI
 - Bozuk/eksik yerel kayıtlar sessizce varsayılan verilerle değiştirilmez.
 - Ham kayıt dosyası dışa aktarılabilir; kurtarma tamamlanana kadar kayıt yazımı engellenir.
 - Geçerli yedek geri yüklenince koruma kalkar.
