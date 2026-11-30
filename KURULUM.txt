@@ -1,4 +1,9 @@
-OKTANOTE v11.8.0 — GPS MESAFE BİRİMİ DÜZELTMESİ
+OKTANOTE v11.9.0 — AYAR KAYDETME GÜVENİLİRLİĞİ
+- Ayar kaydı başarısızsa önceki değerler korunur.
+- Kayıt hataları ekranda bildirilir.
+- Depolama hata senaryoları otomatik test edilir.
+
+ÖNCEKİ v11.8.0 — GPS MESAFE BİRİMİ DÜZELTMESİ
 - GPS gezisi mesafesi ve sayaç değerleri daima kilometre olarak saklanır.
 - Mil seçimi yalnızca ekrandaki gösterimi etkiler.
 - GPS birim dönüşümü için otomatik testler eklendi.
