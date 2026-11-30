@@ -13,6 +13,12 @@
     });
   }
   function toast(msg) { if (window.showToast) window.showToast(msg); }
+  function saveSetting(key, value, successMessage, refresh) {
+    if (!S.set(key, value)) { toast('Ayar kaydedilemedi. Depolama alanını kontrol edip tekrar deneyin.'); return false; }
+    if (refresh) refresh();
+    if (successMessage) toast(successMessage);
+    return true;
+  }
   function loc() { return (S && S.get().language === 'en') ? 'en-GB' : 'tr-TR'; }
 
   // ---------- yeniden kullanılabilir satırlar ----------
@@ -424,8 +430,7 @@
         openCityPicker();
         break;
       case 'toggle-weather-auto':
-        S.set('weatherAuto', !s.weatherAuto);
-        toast(!s.weatherAuto ? 'Otomatik hava durumu açık' : 'Otomatik hava durumu kapalı');
+        if (!saveSetting('weatherAuto', !s.weatherAuto, !s.weatherAuto ? 'Otomatik hava durumu açık' : 'Otomatik hava durumu kapalı', render)) break;
         if (!s.weatherAuto && window.refreshWeatherForCity) { try { window.refreshWeatherForCity({ silent: true }); } catch (e) {} }
         break;
       case 'units':
@@ -433,10 +438,11 @@
           { value: 'km', label: 'Kilometre (km)', desc: 'Tüketim: L/100km veya km/L' },
           { value: 'mi', label: 'Mil (mi)', desc: 'Tüketim: MPG-US veya MPG-UK' }
         ], s.distanceUnit, function (v) {
-          S.set('distanceUnit', v);
-          var c = S.get().consumptionUnit;
-          if (v === 'mi' && c.indexOf('MPG') !== 0) S.set('consumptionUnit', S.get().volumeUnit === 'galUK' ? 'MPG-UK' : 'MPG-US');
-          if (v === 'km' && c.indexOf('MPG') === 0) S.set('consumptionUnit', 'L/100km');
+          var c = s.consumptionUnit;
+          var nextConsumption = v === 'mi' && c.indexOf('MPG') !== 0
+            ? (s.volumeUnit === 'galUK' ? 'MPG-UK' : 'MPG-US')
+            : (v === 'km' && c.indexOf('MPG') === 0 ? 'L/100km' : c);
+          if (!S.setMany({ distanceUnit: v, consumptionUnit: nextConsumption })) { toast('Ayar kaydedilemedi. Depolama alanını kontrol edip tekrar deneyin.'); return; }
           applyUnits(); toast('Mesafe birimi güncellendi');
         });
         break;
@@ -446,7 +452,7 @@
           { value: 'galUS', label: 'ABD galonu (gal US)', desc: '1 gal US = 3,78541 L' },
           { value: 'galUK', label: 'İngiliz galonu (gal UK)', desc: '1 gal UK = 4,54609 L' }
         ], s.volumeUnit, function (v) {
-          S.set('volumeUnit', v); applyUnits(); toast('Hacim birimi güncellendi');
+          if (saveSetting('volumeUnit', v, 'Hacim birimi güncellendi', applyUnits)) {}
         });
         break;
       case 'consumption':
@@ -460,7 +466,7 @@
               { value: 'km/L', label: 'km/L', desc: 'Litre başına kilometre' }
             ];
         openPicker('Tüketim birimi', opts, s.consumptionUnit, function (v) {
-          S.set('consumptionUnit', v); applyUnits(); toast('Tüketim birimi güncellendi');
+          saveSetting('consumptionUnit', v, 'Tüketim birimi güncellendi', applyUnits);
         });
         break;
       case 'weekstart':
@@ -468,34 +474,32 @@
           { value: '1', label: 'Pazartesi', desc: 'Hafta pazartesi başlar' },
           { value: '0', label: 'Pazar', desc: 'Hafta pazar başlar' }
         ], String(s.weekStart), function (v) {
-          S.set('weekStart', Number(v)); applyUnits(); toast('Haftanın ilk günü: ' + S.weekStartLabel());
+          saveSetting('weekStart', Number(v), 'Haftanın ilk günü: ' + (Number(v) === 0 ? 'Pazar' : 'Pazartesi'), applyUnits);
         });
         break;
       case 'currency':
         openPicker('Para birimi', Object.keys(S.CURRENCIES).map(function (k) {
           return { value: k, label: S.CURRENCIES[k].symbol + '  ' + S.CURRENCIES[k].name, desc: k };
-        }), s.currency, function (v) { S.set('currency', v); applyUnits(); toast('Para birimi güncellendi'); });
+        }), s.currency, function (v) { saveSetting('currency', v, 'Para birimi güncellendi', applyUnits); });
         break;
       case 'dateformat':
         openPicker('Tarih biçimi', S.DATE_FORMATS.map(function (f) {
           var save = S.get().dateFormat; S.set('dateFormat', f);
           var ex = S.formatDate('2026-04-18'); S.set('dateFormat', save);
           return { value: f, label: f, desc: 'Örnek: ' + ex };
-        }), s.dateFormat, function (v) { S.set('dateFormat', v); applyUnits(); toast('Tarih biçimi güncellendi'); });
+        }), s.dateFormat, function (v) { saveSetting('dateFormat', v, 'Tarih biçimi güncellendi', applyUnits); });
         break;
       case 'defaultview':
         openPicker('Varsayılan sayfa', ['home', 'timeline', 'stats', 'vehicles', 'trips', 'calculator', 'reports']
           .map(function (v) { return { value: v, label: viewLabel(v) }; }), s.defaultView,
-          function (v) { S.set('defaultView', v); toast('Varsayılan sayfa: ' + viewLabel(v)); });
+          function (v) { saveSetting('defaultView', v, 'Varsayılan sayfa: ' + viewLabel(v)); });
         break;
       case 'toggle-reminder':
-        S.set('autoBackupReminder', !s.autoBackupReminder); render(); break;
+        if (!saveSetting('autoBackupReminder', !s.autoBackupReminder, null, render)) break; break;
       case 'toggle-guards':
-        S.set('dataGuards', !s.dataGuards); render();
-        toast(S.get().dataGuards ? 'Veri giriş uyarıları açık' : 'Veri giriş uyarıları kapalı'); break;
+        if (!saveSetting('dataGuards', !s.dataGuards, !s.dataGuards ? 'Veri giriş uyarıları açık' : 'Veri giriş uyarıları kapalı', render)) break; break;
       case 'toggle-local-backup':
-        S.set('autoLocalBackup', !s.autoLocalBackup); render();
-        toast(S.get().autoLocalBackup ? 'Otomatik yedek açık' : 'Otomatik yedek kapalı'); break;
+        if (!saveSetting('autoLocalBackup', !s.autoLocalBackup, !s.autoLocalBackup ? 'Otomatik yedek açık' : 'Otomatik yedek kapalı', render)) break; break;
       case 'local-backup-now': await doLocalBackup(); break;
       case 'retry-auto-backup': await retryAutoBackup(); break;
       case 'local-restore': await pickLocalRestore(id); break;

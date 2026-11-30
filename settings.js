@@ -7,7 +7,7 @@
 
   var SETTINGS_KEY = 'yakitTakipSettings';
   // v10.9: tek kaynak — sürüm her yerde buradan okunur
-  var APP_VERSION = '11.8.0';
+  var APP_VERSION = '11.9.0';
 
   var DEFAULTS = {
     distanceUnit: 'km',        // 'km' | 'mi'
@@ -125,11 +125,20 @@
 
   function get() { return Object.assign({}, settings); }
 
+  function restoreSettingsSnapshot(snapshot) {
+    Object.keys(settings).forEach(function (k) { delete settings[k]; });
+    Object.keys(snapshot).forEach(function (k) { settings[k] = snapshot[k]; });
+  }
+
   function set(key, value) {
     if (!(key in DEFAULTS)) return false;
+    var previous = Object.assign({}, settings);
     settings[key] = value;
     validate();
-    save();
+    if (!save()) {
+      restoreSettingsSnapshot(previous);
+      return false;
+    }
     return true;
   }
 
@@ -137,14 +146,18 @@
   // (Örn. şehir adı + enlem + boylam: tek tek yazılırsa validate() ara durumda
   //  eksik koordinat görüp adı temizler ve seçim kaybolur.)
   function setMany(obj) {
-    if (!obj || typeof obj !== 'object') return false;
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+    var previous = Object.assign({}, settings);
     var changed = false;
     Object.keys(obj).forEach(function (k) {
       if (k in DEFAULTS) { settings[k] = obj[k]; changed = true; }
     });
     if (!changed) return false;
     validate();
-    save();
+    if (!save()) {
+      restoreSettingsSnapshot(previous);
+      return false;
+    }
     return true;
   }
 

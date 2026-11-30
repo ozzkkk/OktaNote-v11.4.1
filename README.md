@@ -1,4 +1,12 @@
-# Oktanote v11.8.0 — GPS mesafe birimi düzeltmesi
+# Oktanote v11.9.0 — Ayar kaydetme güvenilirliği
+
+## v11.9.0 değişiklikleri
+- Ayar kaydı başarısız olursa eski değerler korunur ve işlem başarısız bildirilir.
+- İlişkili birim tercihleri tek işlemde kaydedilir.
+- Ayarlar ekranı kayıt hatalarını kullanıcıya bildirir.
+- Başarılı ve başarısız depolama senaryoları otomatik test edilir.
+
+## v11.8.0 — GPS mesafe birimi düzeltmesi
 
 ## v11.8.0 değişiklikleri
 - GPS ile kaydedilen gezilerin mesafesi ve sayaç değerleri her zaman kilometre olarak saklanır.
