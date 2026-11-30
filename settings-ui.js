@@ -143,8 +143,6 @@
     ].join(''));
 
     html += group('Veri', [
-      row({ icon: 'cloud', iconBg: '#dbeafe', iconFg: '#2563eb', title: 'Bulut hesabı',
-            desc: 'E-posta ile hesap oluştur veya giriş yap; kayıtlar cihazda kalır', action: 'cloud-account', arrow: true }),
       row({ icon: 'gears', iconBg: '#e0e7ff', iconFg: '#4f46e5', title: 'Bakım hatırlatıcıları',
             desc: 'Yağ, muayene, sigorta, lastik — tarih veya km', action: 'maintenance', arrow: true }),
       row({ icon: 'file-csv', iconBg: '#dcfce7', iconFg: '#059669', title: 'CSV raporu indir',
@@ -526,7 +524,6 @@
       case 'recurring': if (window.YakitBudget) YakitBudget.openRecurring(); break;
       case 'station-compare': if (window.YakitStations) YakitStations.open(); break;
       case 'reset': if (window.resetDemoData) window.resetDemoData(); break;
-      case 'cloud-account': if (window.YakitAuth) await window.YakitAuth.open(); else toast('Hesap modülü yüklenemedi. Sayfayı yenileyip tekrar deneyin.'); break;
       case 'licenses': window.open('./LICENSES.txt', '_blank'); break;
       // v11.0 — Bilgi / yasal ekranlar
       case 'pwa-settings-toggle':
