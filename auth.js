@@ -7,7 +7,7 @@
 
   var SUPABASE_URL = 'https://rhlfazkfadenjyvlpika.supabase.co';
   var SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_NP8-bKAtVctcOuHlXDN-MA_q-1icwHC';
-  var SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js';
+  var SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js';
   var STORAGE_KEY = 'oktanote-supabase-auth-v1';
   var MODAL_ID = 'oktanote-auth-modal';
   var clientPromise = null;
@@ -210,7 +210,8 @@
       var c = await getClient();
       var result = await c.auth.getSession();
       if (result.error) throw result.error;
-      renderAccount(result.data.session);
+      if (recoveryMode) renderPasswordUpdate();
+      else renderAccount(result.data.session);
     } catch (e) {
       renderForm('signin', e.message || 'Hesap hizmetine bağlanılamadı.');
     }
