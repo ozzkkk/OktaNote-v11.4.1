@@ -83,7 +83,11 @@
     ui().open(MODAL_ID, title, body);
   }
   function baseNotice() {
-    return '<p class="text-xs leading-relaxed text-slate-500">Bu hesap şu aşamada yalnızca güvenli oturum açmak içindir. Kayıtlarınız ve fotoğraflarınız cihazınızda kalır; bulut senkronizasyonu henüz etkin değildir.</p>' +
+    var syncOn = window.YakitSync && window.YakitSync.isEnabled();
+    var note = syncOn
+      ? 'Bulut senkronizasyonu açık; yalnızca siz elle başlattığınızda çalışır.'
+      : 'Kayıtlarınız ve fotoğraflarınız cihazınızda kalır. Bulut senkronizasyonu varsayılan olarak kapalıdır.';
+    return '<p class="text-xs leading-relaxed text-slate-500">' + note + '</p>' +
       '<div id="oktanote-auth-status" role="status" aria-live="polite" class="text-xs mt-3"></div>';
   }
   function renderLoading() {
