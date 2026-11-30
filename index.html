@@ -629,8 +629,7 @@
                         <div id="drawer-account-email" class="mt-1 text-xs text-slate-500 break-all"> </div>
                         <div class="mt-1 text-[10px] text-slate-400">Bulut senkronizasyonu isteğe bağlıdır.</div>
                     </div>
-                    <button type="button" id="drawer-account-manage" onclick="if (window.YakitAuth) window.YakitAuth.open()" class="hidden w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-blue-700 text-left"><i class="fa-solid fa-cloud-arrow-up w-5 mr-1 text-center"></i><span>Hesap ve bulut ayarları</span></button>
-                    <button type="button" id="drawer-account-open" onclick="if (window.YakitAuth) window.YakitAuth.open()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-right-to-bracket w-5 mr-1 text-center text-slate-500"></i><span>Giriş yap</span></button>
+                    <button type="button" id="drawer-account-open" onclick="if (window.YakitAuth) window.YakitAuth.open()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-blue-50 text-blue-700 text-left"><i id="drawer-account-action-icon" class="fa-solid fa-cloud-arrow-up w-5 mr-1 text-center"></i><span id="drawer-account-action-label">Hesap ve bulut ayarları</span></button>
                     <button type="button" id="drawer-account-signout" onclick="if (window.YakitAuth) window.YakitAuth.signOutFromMenu()" class="hidden w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-rose-600 text-left"><i class="fa-solid fa-right-from-bracket w-5 mr-1 text-center"></i><span>Oturumu kapat</span></button>
                 </div>
             </div>
