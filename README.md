@@ -1,4 +1,11 @@
-# Oktanote v11.7.0 — Yerel kayıt kurtarma koruması
+# Oktanote v11.8.0 — GPS mesafe birimi düzeltmesi
+
+## v11.8.0 değişiklikleri
+- GPS ile kaydedilen gezilerin mesafesi ve sayaç değerleri her zaman kilometre olarak saklanır.
+- Mil seçimi yalnızca ekrandaki gösterimi etkiler; istatistikler ve kilometre sayacı doğru kalır.
+- GPS birim dönüşümü için otomatik regresyon testleri eklendi.
+
+## v11.7.0 — Yerel kayıt kurtarma koruması
 
 v11.5.1’de ana gezinme ve Ayarlar ekranı açılır-kapanır gruplara dönüştürüldü. Dosya yedekleme ve cihaz içi otomatik yedekleme tek “Yedekler” başlığında birleştirildi. Yedeği paylaşma, şifreli yedek ve saklama sayısı seçenekleri arayüzden kaldırıldı.
 
