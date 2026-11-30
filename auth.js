@@ -116,7 +116,10 @@
           '<label class="block text-xs font-semibold text-slate-600" for="oktanote-auth-email">E-posta</label>' +
           '<input id="oktanote-auth-email" type="email" autocomplete="email" required maxlength="254" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" placeholder="ornek@eposta.com">' +
           '<label class="block text-xs font-semibold text-slate-600" for="oktanote-auth-password">Şifre</label>' +
-          '<input id="oktanote-auth-password" type="password" autocomplete="' + (signup ? 'new-password' : 'current-password') + '" required minlength="8" maxlength="72" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" placeholder="En az 8 karakter">' +
+          '<div class="relative">' +
+            '<input id="oktanote-auth-password" type="password" autocomplete="' + (signup ? 'new-password' : 'current-password') + '" required minlength="8" maxlength="72" class="w-full rounded-xl border border-slate-200 px-3 py-3 pr-20 text-sm" placeholder="En az 8 karakter">' +
+            '<button type="button" id="oktanote-auth-password-toggle" aria-controls="oktanote-auth-password" aria-pressed="false" class="absolute inset-y-0 right-3 my-auto h-8 px-2 text-xs font-semibold text-blue-700">Göster</button>' +
+          '</div>' +
           '<button type="submit" data-auth-submit class="w-full rounded-xl bg-slate-800 px-4 py-3 text-sm font-semibold text-white">' + (signup ? 'Hesap oluştur' : 'Giriş yap') + '</button>' +
         '</form>' +
         (!signup ? '<button type="button" id="oktanote-auth-forgot" class="text-xs font-semibold text-blue-700">Şifremi unuttum</button>' : '') +
@@ -124,6 +127,7 @@
       '</div>');
     var form = document.getElementById('oktanote-auth-form');
     form.addEventListener('submit', function (event) { event.preventDefault(); submitForm(signup); });
+    bindPasswordToggle('oktanote-auth-password', 'oktanote-auth-password-toggle');
     document.querySelectorAll('#' + MODAL_ID + ' [data-auth-mode]').forEach(function (button) {
       button.addEventListener('click', function () { renderForm(button.getAttribute('data-auth-mode')); });
     });
@@ -131,14 +135,31 @@
     if (forgot) forgot.addEventListener('click', sendPasswordReset);
     if (message) status(message, false);
   }
+  function bindPasswordToggle(inputId, buttonId) {
+    var input = document.getElementById(inputId);
+    var button = document.getElementById(buttonId);
+    if (!input || !button) return;
+    button.addEventListener('click', function () {
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      button.textContent = show ? 'Gizle' : 'Göster';
+      button.setAttribute('aria-pressed', show ? 'true' : 'false');
+      button.setAttribute('aria-label', show ? 'Şifreyi gizle' : 'Şifreyi göster');
+      input.focus();
+    });
+  }
   function renderPasswordUpdate() {
     openModalShell('Yeni şifre belirle',
       '<form id="oktanote-auth-password-update" class="space-y-3">' +
         '<label class="block text-xs font-semibold text-slate-600" for="oktanote-auth-new-password">Yeni şifre</label>' +
-        '<input id="oktanote-auth-new-password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required class="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" placeholder="En az 8 karakter">' +
+        '<div class="relative">' +
+          '<input id="oktanote-auth-new-password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required class="w-full rounded-xl border border-slate-200 px-3 py-3 pr-20 text-sm" placeholder="En az 8 karakter">' +
+          '<button type="button" id="oktanote-auth-new-password-toggle" aria-controls="oktanote-auth-new-password" aria-pressed="false" class="absolute inset-y-0 right-3 my-auto h-8 px-2 text-xs font-semibold text-blue-700">Göster</button>' +
+        '</div>' +
         '<button type="submit" data-auth-submit class="w-full rounded-xl bg-slate-800 px-4 py-3 text-sm font-semibold text-white">Şifreyi güncelle</button>' +
         baseNotice() +
       '</form>');
+    bindPasswordToggle('oktanote-auth-new-password', 'oktanote-auth-new-password-toggle');
     document.getElementById('oktanote-auth-password-update').addEventListener('submit', async function (event) {
       event.preventDefault();
       var password = document.getElementById('oktanote-auth-new-password').value;
