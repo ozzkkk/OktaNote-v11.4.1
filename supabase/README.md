@@ -1,27 +1,39 @@
-# Oktanote Supabase database setup
+# Oktanote Supabase database and optional sync
 
-## Apply the first migration
+## Database setup
 
 1. Open the Supabase Dashboard and select the `Oktanote-Cloud` project.
-2. Open **SQL Editor**.
-3. Choose **New query**.
-4. Open `migrations/20261130000100_create_user_sync_schema.sql` from this repository and copy its complete contents into the SQL Editor.
-5. Review the script, then click **Run**.
+2. Open **SQL Editor** and choose **New query**.
+3. Copy the complete contents of `migrations/20261130000100_create_user_sync_schema.sql`.
+4. Review the script and click **Run**.
 
-The migration is safe to re-run for its own objects (tables, indexes, triggers, policies and bucket). It does not read or upload any data from a device.
+The migration creates:
+- `public.user_records`: per-user JSON records for vehicles, refuels, expenses, trips, reminders, recurring entries and the budgets/active-vehicle snapshot.
+- `public.user_photos`: per-user photo metadata.
+- `oktanote-private`: private Storage bucket (15 MiB maximum; JPEG, PNG, WebP and AVIF).
 
-## Objects created
+RLS policies scope table access to `auth.uid()`. Storage policies require the first object-path segment to equal the authenticated user's UUID.
 
-- `public.user_records`: per-user JSON records for vehicles, refuels, expenses, trips, reminders, recurring entries and the budgets snapshot. The original Oktanote record IDs are preserved as text.
-- `public.user_photos`: per-user metadata for photos stored in Supabase Storage.
-- `oktanote-private`: private Storage bucket for photo files (15 MiB maximum per image; JPEG, PNG, WebP and AVIF).
+## App sync behavior (v12.2.0)
 
-Row Level Security is enabled on both public tables. Every table policy scopes access to `auth.uid()`. Storage policies require the first object-path segment to equal the authenticated user's UUID.
+- Sync is **off by default**. Opening or signing into an account does not upload local data.
+- The user must open the account panel and explicitly enable cloud sync. Sync remains manually initiated; it does not run in the background.
+- Before each sync attempt, Oktanote creates a local safety backup including photos.
+- Records are reconciled by collection and record ID against a per-user, per-device baseline.
+- If both the device and cloud changed the same record differently, the operation stops before record writes. No automatic last-write-wins overwrite is performed.
+- Records and photo files are scoped to the signed-in user. The browser uses only the publishable key and the authenticated session.
+- Turning sync off does not delete cloud records or local data.
 
-## Important
+## Current scope / limitations
 
-- This migration only creates the database schema and private bucket. It does not enable syncing in the app.
-- Existing localStorage records and IndexedDB photos remain untouched.
-- Do not put the database password or a Supabase service-role/secret key in the app or in GitHub.
-- The browser app must use only the project's publishable key and authenticated user session.
-- Do not enable cloud upload until the later sync implementation has backup checks, explicit opt-in, and conflict handling.
+- The current version transfers vehicles, refuels, expenses, trips, reminders, recurring entries, budgets and photo files.
+- Conflicting records are detected and reported, but a guided conflict-resolution screen is not implemented yet. Resolve by keeping the existing device/cloud copy unchanged until that UI is available; do not reset local data to bypass the warning.
+- Photo additions/downloads are synchronized. Photo deletion propagation and automatic background synchronization are intentionally not enabled yet.
+- A sync interrupted after some cloud writes can be safely retried; the next attempt re-reads cloud records and checks them against the saved baseline.
+- The migration does not read, modify or upload any device data.
+
+## Security
+
+- Never commit the database password, a service-role key or a secret API key.
+- The browser must use only the Supabase publishable key and authenticated user session.
+- Keep the Storage bucket private. Do not make it public to work around permission errors.

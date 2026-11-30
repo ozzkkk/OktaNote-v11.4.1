@@ -83,7 +83,11 @@
     ui().open(MODAL_ID, title, body);
   }
   function baseNotice() {
-    return '<p class="text-xs leading-relaxed text-slate-500">Bu hesap şu aşamada yalnızca güvenli oturum açmak içindir. Kayıtlarınız ve fotoğraflarınız cihazınızda kalır; bulut senkronizasyonu henüz etkin değildir.</p>' +
+    var syncOn = window.YakitSync && window.YakitSync.isEnabled();
+    var note = syncOn
+      ? 'Bulut senkronizasyonu açık; yalnızca siz elle başlattığınızda çalışır.'
+      : 'Kayıtlarınız ve fotoğraflarınız cihazınızda kalır. Bulut senkronizasyonu varsayılan olarak kapalıdır.';
+    return '<p class="text-xs leading-relaxed text-slate-500">' + note + '</p>' +
       '<div id="oktanote-auth-status" role="status" aria-live="polite" class="text-xs mt-3"></div>';
   }
   function renderLoading() {
@@ -97,9 +101,11 @@
           '<div class="text-sm font-semibold text-emerald-800">Oturum açık</div>' +
           '<div class="mt-1 text-xs text-emerald-700 break-all">' + esc(session.user.email || 'E-posta bilgisi yok') + '</div>' +
         '</div>' +
-        '<p class="text-xs text-slate-500">Yerel kayıtlarınız bu cihazda korunuyor. Bulut senkronizasyonu ayrıca kurulacak ve siz açmadıkça çalışmayacak.</p>' +
+        '<p class="text-xs text-slate-500">Yerel kayıtlarınız bu cihazda korunuyor. Bulut senkronizasyonu ayrıca ve yalnızca sizin onayınızla çalışır.</p>' +
+        (window.YakitSync ? window.YakitSync.renderPanel() : '') +
         baseNotice() +
       '</div>');
+    if (window.YakitSync) window.YakitSync.bindPanel(document.getElementById(MODAL_ID));
   }
   function renderForm(mode, message) {
     recoveryMode = false;
@@ -268,7 +274,7 @@
     }
   }
 
-  window.YakitAuth = { open: open, refreshDrawerMenu: refreshDrawerMenu, signOutFromMenu: signOutFromMenu, getSession: async function () {
+  window.YakitAuth = { open: open, refreshDrawerMenu: refreshDrawerMenu, signOutFromMenu: signOutFromMenu, getClient: getClient, getSession: async function () {
     var c = await getClient();
     var result = await c.auth.getSession();
     if (result.error) throw result.error;
