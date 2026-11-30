@@ -1,4 +1,4 @@
-OKTANOTE v12.0.0 — BİLDİRİM GÜVENİLİRLİĞİ
+OKTANOTE v12.0.1 — BİLDİRİM GÜVENİLİRLİĞİ
 - Bildirim gönderim kaydı yalnızca bildirim başarıyla oluşturulduktan sonra yazılır.
 - İzin/gönderim hatasında bildirim yeniden denenebilir.
 - Tarih hesapları cihazın yerel takvimine göre yapılır.
