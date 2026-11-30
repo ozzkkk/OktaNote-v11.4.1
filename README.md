@@ -1,4 +1,12 @@
-# Oktanote v11.9.0 — Ayar kaydetme güvenilirliği
+# Oktanote v12.0.0 — Bildirim güvenilirliği
+
+## v12.0.0 değişiklikleri
+- Bildirim gönderim kaydı yalnızca bildirim başarıyla oluşturulduktan sonra yazılır.
+- İzin veya gönderim hatasında bildirim yeniden denenebilir.
+- Gün anahtarı ve gün farkları cihazın yerel takvimine göre hesaplanır.
+- Bildirim ve tarih davranışları için otomatik regresyon testleri eklendi.
+
+## v11.9.0 — Ayar kaydetme güvenilirliği
 
 ## v11.9.0 değişiklikleri
 - Ayar kaydı başarısız olursa eski değerler korunur ve işlem başarısız bildirilir.
