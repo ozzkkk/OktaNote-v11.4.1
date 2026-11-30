@@ -1,0 +1,226 @@
+/* Oktanote — Supabase e-posta hesabı (v12.1)
+ * Yalnızca kimlik doğrulama sağlar; bu modül yerel kayıtları/fotoğrafları
+ * okumaz, değiştirmez veya buluta yüklemez. Senkronizasyon ayrı ve isteğe bağlıdır.
+ */
+(function () {
+  'use strict';
+
+  var SUPABASE_URL = 'https://rhlfazkfadenjyvlpika.supabase.co';
+  var SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_NP8-bKAtVctcOuHlXDN-MA_q-1icwHC';
+  var SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js';
+  var STORAGE_KEY = 'oktanote-supabase-auth-v1';
+  var MODAL_ID = 'oktanote-auth-modal';
+  var clientPromise = null;
+  var client = null;
+  var subscription = null;
+  var recoveryMode = false;
+  var busy = false;
+
+  function ui() { return window.OktanoteUI; }
+  function esc(value) { return ui() ? ui().esc(value) : String(value || '').replace(/[&<>"']/g, ''); }
+  function status(message, isError) {
+    var el = document.getElementById('oktanote-auth-status');
+    if (!el) return;
+    el.textContent = message || '';
+    el.className = 'text-xs mt-3 ' + (isError ? 'text-rose-600' : 'text-slate-600');
+  }
+  function setBusy(value) {
+    busy = !!value;
+    var buttons = document.querySelectorAll('#' + MODAL_ID + ' button[data-auth-submit]');
+    buttons.forEach(function (button) {
+      button.disabled = busy;
+      button.classList.toggle('opacity-50', busy);
+    });
+  }
+  function loadSdk() {
+    if (window.supabase && window.supabase.createClient) return Promise.resolve(window.supabase);
+    if (clientPromise) return clientPromise;
+    clientPromise = new Promise(function (resolve, reject) {
+      var existing = document.querySelector('script[data-oktanote-supabase-sdk]');
+      var script = existing || document.createElement('script');
+      script.src = SDK_URL;
+      script.async = true;
+      script.setAttribute('data-oktanote-supabase-sdk', 'true');
+      script.onload = function () {
+        if (window.supabase && window.supabase.createClient) resolve(window.supabase);
+        else reject(new Error('Supabase kütüphanesi yüklenemedi.'));
+      };
+      script.onerror = function () {
+        clientPromise = null;
+        reject(new Error('Supabase bağlantısı kurulamadı. İnternet bağlantınızı kontrol edin.'));
+      };
+      if (!existing) document.head.appendChild(script);
+      else if (window.supabase && window.supabase.createClient) resolve(window.supabase);
+    });
+    return clientPromise;
+  }
+  async function getClient() {
+    if (client) return client;
+    var sdk = await loadSdk();
+    client = sdk.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        storageKey: STORAGE_KEY
+      }
+    });
+    if (!subscription) {
+      var result = client.auth.onAuthStateChange(function (event, session) {
+        if (event === 'PASSWORD_RECOVERY') recoveryMode = true;
+        if (event === 'SIGNED_OUT') recoveryMode = false;
+        if (!document.getElementById(MODAL_ID) || document.getElementById(MODAL_ID).classList.contains('hidden')) return;
+        if (recoveryMode) renderPasswordUpdate();
+        else renderAccount(session);
+      });
+      subscription = result.data && result.data.subscription;
+    }
+    return client;
+  }
+  function openModalShell(title, body) {
+    if (!ui()) throw new Error('Uygulama arayüzü henüz hazır değil.');
+    ui().open(MODAL_ID, title, body);
+  }
+  function baseNotice() {
+    return '<p class="text-xs leading-relaxed text-slate-500">Bu hesap şu aşamada yalnızca güvenli oturum açmak içindir. Kayıtlarınız ve fotoğraflarınız cihazınızda kalır; bulut senkronizasyonu henüz etkin değildir.</p>' +
+      '<div id="oktanote-auth-status" role="status" aria-live="polite" class="text-xs mt-3"></div>';
+  }
+  function renderLoading() {
+    openModalShell('Oktanote hesabı', '<div class="py-8 text-center text-sm text-slate-500">Bağlantı hazırlanıyor…</div>' + baseNotice());
+  }
+  function renderAccount(session) {
+    if (!session || !session.user) { renderForm('signin'); return; }
+    openModalShell('Oktanote hesabı',
+      '<div class="space-y-4">' +
+        '<div class="rounded-xl border border-emerald-100 bg-emerald-50 p-3">' +
+          '<div class="text-sm font-semibold text-emerald-800">Oturum açık</div>' +
+          '<div class="mt-1 text-xs text-emerald-700 break-all">' + esc(session.user.email || 'E-posta bilgisi yok') + '</div>' +
+        '</div>' +
+        '<p class="text-xs text-slate-500">Yerel kayıtlarınız bu cihazda korunuyor. Bulut senkronizasyonu ayrıca kurulacak ve siz açmadıkça çalışmayacak.</p>' +
+        '<button type="button" data-auth-signout data-auth-submit class="w-full rounded-xl bg-slate-800 px-4 py-3 text-sm font-semibold text-white">Oturumu kapat</button>' +
+        baseNotice() +
+      '</div>');
+    var out = document.querySelector('#' + MODAL_ID + ' [data-auth-signout]');
+    if (out) out.addEventListener('click', signOut);
+  }
+  function renderForm(mode, message) {
+    recoveryMode = false;
+    var signup = mode === 'signup';
+    openModalShell(signup ? 'Oktanote hesabı oluştur' : 'Oktanote hesabına giriş',
+      '<div class="space-y-3">' +
+        '<div class="grid grid-cols-2 gap-2">' +
+          '<button type="button" data-auth-mode="signin" class="rounded-xl border px-3 py-2 text-xs font-semibold ' + (!signup ? 'border-slate-800 bg-slate-800 text-white' : 'border-slate-200 text-slate-600') + '">Giriş yap</button>' +
+          '<button type="button" data-auth-mode="signup" class="rounded-xl border px-3 py-2 text-xs font-semibold ' + (signup ? 'border-slate-800 bg-slate-800 text-white' : 'border-slate-200 text-slate-600') + '">Hesap oluştur</button>' +
+        '</div>' +
+        '<form id="oktanote-auth-form" class="space-y-3" novalidate>' +
+          '<label class="block text-xs font-semibold text-slate-600" for="oktanote-auth-email">E-posta</label>' +
+          '<input id="oktanote-auth-email" type="email" autocomplete="email" required maxlength="254" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" placeholder="ornek@eposta.com">' +
+          '<label class="block text-xs font-semibold text-slate-600" for="oktanote-auth-password">Şifre</label>' +
+          '<input id="oktanote-auth-password" type="password" autocomplete="' + (signup ? 'new-password' : 'current-password') + '" required minlength="8" maxlength="72" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" placeholder="En az 8 karakter">' +
+          '<button type="submit" data-auth-submit class="w-full rounded-xl bg-slate-800 px-4 py-3 text-sm font-semibold text-white">' + (signup ? 'Hesap oluştur' : 'Giriş yap') + '</button>' +
+        '</form>' +
+        (!signup ? '<button type="button" id="oktanote-auth-forgot" class="text-xs font-semibold text-blue-700">Şifremi unuttum</button>' : '') +
+        baseNotice() +
+      '</div>');
+    var form = document.getElementById('oktanote-auth-form');
+    form.addEventListener('submit', function (event) { event.preventDefault(); submitForm(signup); });
+    document.querySelectorAll('#' + MODAL_ID + ' [data-auth-mode]').forEach(function (button) {
+      button.addEventListener('click', function () { renderForm(button.getAttribute('data-auth-mode')); });
+    });
+    var forgot = document.getElementById('oktanote-auth-forgot');
+    if (forgot) forgot.addEventListener('click', sendPasswordReset);
+    if (message) status(message, false);
+  }
+  function renderPasswordUpdate() {
+    openModalShell('Yeni şifre belirle',
+      '<form id="oktanote-auth-password-update" class="space-y-3">' +
+        '<label class="block text-xs font-semibold text-slate-600" for="oktanote-auth-new-password">Yeni şifre</label>' +
+        '<input id="oktanote-auth-new-password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required class="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" placeholder="En az 8 karakter">' +
+        '<button type="submit" data-auth-submit class="w-full rounded-xl bg-slate-800 px-4 py-3 text-sm font-semibold text-white">Şifreyi güncelle</button>' +
+        baseNotice() +
+      '</form>');
+    document.getElementById('oktanote-auth-password-update').addEventListener('submit', async function (event) {
+      event.preventDefault();
+      var password = document.getElementById('oktanote-auth-new-password').value;
+      if (password.length < 8) { status('Şifre en az 8 karakter olmalıdır.', true); return; }
+      try {
+        setBusy(true);
+        var c = await getClient();
+        var result = await c.auth.updateUser({ password: password });
+        if (result.error) throw result.error;
+        recoveryMode = false;
+        renderAccount(result.data.user ? { user: result.data.user } : (await c.auth.getSession()).data.session);
+        status('Şifreniz güncellendi.', false);
+      } catch (e) { status(e.message || 'Şifre güncellenemedi.', true); }
+      finally { setBusy(false); }
+    });
+  }
+  async function submitForm(signup) {
+    if (busy) return;
+    var email = (document.getElementById('oktanote-auth-email').value || '').trim();
+    var password = document.getElementById('oktanote-auth-password').value || '';
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status('Geçerli bir e-posta adresi girin.', true); return; }
+    if (password.length < 8 || password.length > 72) { status('Şifre 8–72 karakter arasında olmalıdır.', true); return; }
+    try {
+      setBusy(true);
+      status(signup ? 'Hesap oluşturuluyor…' : 'Giriş yapılıyor…', false);
+      var c = await getClient();
+      var result = signup
+        ? await c.auth.signUp({ email: email, password: password, options: { emailRedirectTo: window.location.origin + window.location.pathname } })
+        : await c.auth.signInWithPassword({ email: email, password: password });
+      if (result.error) throw result.error;
+      if (signup && result.data.user && !result.data.session) {
+        renderForm('signin', 'Kayıt oluşturuldu. E-posta adresinize gelen doğrulama bağlantısına tıklayın; ardından giriş yapabilirsiniz.');
+      } else {
+        renderAccount(result.data.session || (await c.auth.getSession()).data.session);
+        status(signup ? 'Hesabınız oluşturuldu ve giriş yapıldı.' : 'Giriş başarılı.', false);
+      }
+    } catch (e) {
+      status(e.message || 'İşlem tamamlanamadı. Bilgilerinizi kontrol edin.', true);
+    } finally { setBusy(false); }
+  }
+  async function sendPasswordReset() {
+    if (busy) return;
+    var email = (document.getElementById('oktanote-auth-email').value || '').trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status('Şifre sıfırlama bağlantısı için e-posta adresinizi girin.', true); return; }
+    try {
+      setBusy(true);
+      status('Şifre sıfırlama e-postası gönderiliyor…', false);
+      var c = await getClient();
+      var result = await c.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+      if (result.error) throw result.error;
+      status('Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.', false);
+    } catch (e) { status(e.message || 'Şifre sıfırlama e-postası gönderilemedi.', true); }
+    finally { setBusy(false); }
+  }
+  async function signOut() {
+    if (busy) return;
+    try {
+      setBusy(true);
+      var c = await getClient();
+      var result = await c.auth.signOut();
+      if (result.error) throw result.error;
+      renderForm('signin', 'Oturum kapatıldı. Cihazınızdaki kayıtlarınız korunuyor.');
+    } catch (e) { status(e.message || 'Oturum kapatılamadı.', true); }
+    finally { setBusy(false); }
+  }
+  async function open() {
+    try {
+      renderLoading();
+      var c = await getClient();
+      var result = await c.auth.getSession();
+      if (result.error) throw result.error;
+      if (recoveryMode) renderPasswordUpdate();
+      else renderAccount(result.data.session);
+    } catch (e) {
+      renderForm('signin', e.message || 'Hesap hizmetine bağlanılamadı.');
+    }
+  }
+
+  window.YakitAuth = { open: open, getSession: async function () {
+    var c = await getClient();
+    var result = await c.auth.getSession();
+    if (result.error) throw result.error;
+    return result.data.session;
+  } };
+})();

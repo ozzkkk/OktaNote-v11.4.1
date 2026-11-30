@@ -1,3 +1,11 @@
+# Oktanote v12.1.0 — E-posta hesabı altyapısı
+
+## v12.1.0 değişiklikleri
+- Supabase e-posta/şifre ile hesap oluşturma ve oturum açma altyapısı eklendi.
+- Şifre sıfırlama ve yeni şifre belirleme akışları eklendi.
+- Hesap oturumu yerel kayıt deposundan ayrı tutulur.
+- Bu aşamada bulut senkronizasyonu etkin değildir; mevcut kayıtlar ve fotoğraflar cihazda kalır.
+
 # Oktanote v12.0.1 — Sürüm bilgisinin dinamik gösterimi
 
 ## v12.0.1 değişiklikleri
