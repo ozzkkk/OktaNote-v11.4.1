@@ -86,6 +86,45 @@ ok('settings.setMany persists related values atomically',
   settingsApi.setMany({ weatherCityId: '06', weatherCityName: 'Ankara', weatherLat: 39.9, weatherLon: 32.8 }) === true &&
   settingsApi.get().weatherCityName === 'Ankara' && settingsApi.get().weatherLat === 39.9);
 
+// Notification delivery is recorded only after successful delivery.
+let notifyLogRaw = null;
+let notificationPermission = 'denied';
+let notificationCount = 0;
+const notifyContext = {
+  window: {
+    YakitSettings: { get: () => ({ notifications: true }) },
+    Notification: function (title, options) {
+      if (notificationPermission !== 'granted') throw new Error('permission denied');
+      notificationCount++;
+      this.title = title; this.options = options; this.close = () => {};
+    },
+    setTimeout: () => 0
+  },
+  Notification: function (title, options) {
+    if (notificationPermission !== 'granted') throw new Error('permission denied');
+    notificationCount++;
+    this.title = title; this.options = options; this.close = () => {};
+  },
+  localStorage: {
+    getItem: () => notifyLogRaw,
+    setItem: (_key, value) => { notifyLogRaw = value; }
+  },
+  document: { addEventListener: () => {} },
+  navigator: {}, console, Date, Math, setTimeout, clearTimeout
+};
+Object.defineProperty(notifyContext.Notification, 'permission', { get: () => notificationPermission });
+notifyContext.window.Notification = notifyContext.Notification;
+runInNewContext(readFileSync(join(root, 'notify.js'), 'utf8'), notifyContext, { timeout: 3000 });
+const notifyApi = notifyContext.window.YakitNotify;
+ok('notification failure does not mark alert as sent', notifyApi.once('test-denied', 'Test', 'Denied') === false && !notifyLogRaw);
+notificationPermission = 'granted';
+ok('successful notification is marked as sent', notifyApi.once('test-success', 'Test', 'Granted') === true && JSON.parse(notifyLogRaw)['test-success'] !== undefined);
+const countAfterSuccess = notificationCount;
+ok('successful notification is not duplicated on repeated check', notifyApi.once('test-success', 'Test', 'Again') === false && notificationCount === countAfterSuccess);
+ok('notification date uses local calendar components', notifyApi.today() === (new Date().getFullYear() + '-' + String(new Date().getMonth()+1).padStart(2,'0') + '-' + String(new Date().getDate()).padStart(2,'0')));
+ok('date difference uses calendar days', notifyApi.daysBetween('2026-11-30', '2026-12-01') === 1);
+ok('date difference handles month boundary', notifyApi.daysBetween('2026-11-30', '2026-12-02') === 2);
+
 const settings = readFileSync(join(root, 'settings.js'), 'utf8');
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 const appVer = (settings.match(/APP_VERSION = '([^']+)'/) || [])[1];
