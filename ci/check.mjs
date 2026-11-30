@@ -22,6 +22,20 @@ const manifest = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'ut
 ok('manifest name', manifest.name === 'Oktanote');
 ok('manifest id/start_url/scope', manifest.id === './' && manifest.start_url === './' && manifest.scope === './');
 
+const dataSafetySource = readFileSync(join(root, 'data-safety.js'), 'utf8');
+const dataSafetyContext = { window: {} };
+runInNewContext(dataSafetySource, dataSafetyContext, { timeout: 3000 });
+const inspectLocalData = dataSafetyContext.window.YakitDataSafety.inspect;
+const goodLocalState = { activeVehicleId: 'v1', vehicles: [{ id: 'v1', name: 'Test' }], refuels: [], expenses: [], trips: [], reminders: [], recurring: [], budgets: {} };
+ok('local data safety accepts valid state', inspectLocalData(JSON.stringify(goodLocalState)).ok);
+ok('local data safety rejects malformed JSON', !inspectLocalData('{broken').ok);
+ok('local data safety rejects missing vehicle list', !inspectLocalData(JSON.stringify({ vehicles: [], refuels: [] })).ok);
+ok('local data safety rejects malformed record collections', !inspectLocalData(JSON.stringify({ ...goodLocalState, refuels: {} })).ok);
+ok('local data safety rejects duplicate vehicle IDs', !inspectLocalData(JSON.stringify({ ...goodLocalState, vehicles: [{ id: 'v1', name: 'A' }, { id: 'v1', name: 'B' }] })).ok);
+ok('app blocks writes while recovery is required', /if \(dataRecoveryRequired\) \{[\\s\\S]*?return false;/.test(indexHtml));
+ok('app offers raw local data export', /downloadDataRecoveryBackup/.test(indexHtml) && /dataRecoveryRaw/.test(indexHtml));
+ok('service worker caches data safety module', /'\.\/data-safety\.js'/.test(sw));
+
 const settings = readFileSync(join(root, 'settings.js'), 'utf8');
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 const appVer = (settings.match(/APP_VERSION = '([^']+)'/) || [])[1];
