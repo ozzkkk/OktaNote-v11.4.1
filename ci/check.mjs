@@ -112,6 +112,7 @@ const notifyContext = {
   document: { addEventListener: () => {} },
   navigator: {}, console, Date, Math, setTimeout, clearTimeout
 };
+Object.defineProperty(notifyContext.Notification, 'permission', { get: () => notificationPermission });
 notifyContext.window.Notification = notifyContext.Notification;
 runInNewContext(readFileSync(join(root, 'notify.js'), 'utf8'), notifyContext, { timeout: 3000 });
 const notifyApi = notifyContext.window.YakitNotify;
