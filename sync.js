@@ -180,6 +180,12 @@
         if (del.error) throw del.error;
       }
       var photoStats = await syncPhotos(client, user);
+      // Kullanıcı aktarım sırasında yeni bir kayıt girdiyse eski anlık görüntüyle
+      // state'i değiştirme; sonraki turda güvenli biçimde yeniden uzlaştırılabilir.
+      var latestLocalMap = stateToMap(JSON.parse(JSON.stringify(window.YakitApp.getState())));
+      if (!same(latestLocalMap, localMap)) {
+        throw new Error('Senkronizasyon sırasında cihazda yeni değişiklik yapıldı. Yerel kayıtlar korundu; tekrar senkronize edin.');
+      }
       var mergedState = mapToState(plan.merged, originalState);
       if (!same(stateToMap(mergedState), stateToMap(originalState))) {
         window.YakitApp.replaceState(mergedState);
