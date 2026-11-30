@@ -125,6 +125,18 @@ ok('notification date uses local calendar components', notifyApi.today() === (ne
 ok('date difference uses calendar days', notifyApi.daysBetween('2026-11-30', '2026-12-01') === 1);
 ok('date difference handles month boundary', notifyApi.daysBetween('2026-11-30', '2026-12-02') === 2);
 
+// Explicitly test UTC timestamps around midnight in Türkiye's UTC+3 timezone.
+const previousTimezone = process.env.TZ;
+process.env.TZ = 'Europe/Istanbul';
+ok('UTC timestamp resolves to the correct Türkiye calendar date',
+  notifyApi.dateKey('2026-11-30T22:30:00.000Z') === '2026-12-01');
+ok('UTC timestamps across local midnight count one calendar day',
+  notifyApi.daysBetween('2026-11-30T22:30:00.000Z', '2026-12-01T22:30:00.000Z') === 1);
+ok('date-only values remain stable in Türkiye timezone',
+  notifyApi.dateKey('2026-12-01') === '2026-12-01');
+if (previousTimezone === undefined) delete process.env.TZ;
+else process.env.TZ = previousTimezone;
+
 const settings = readFileSync(join(root, 'settings.js'), 'utf8');
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 const appVer = (settings.match(/APP_VERSION = '([^']+)'/) || [])[1];
