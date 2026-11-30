@@ -1,4 +1,8 @@
-# Oktanote v12.0.0 — Bildirim güvenilirliği
+# Oktanote v12.0.1 — Sürüm bilgisinin dinamik gösterimi
+
+## v12.0.1 değişiklikleri
+- Yan menüdeki sürüm numarası artık HTML içine sabit yazılmıyor; `settings.js` içindeki uygulama sürümünden otomatik gösteriliyor.
+- Service Worker önbelleği 12.0.1 olarak yenilendi.
 
 ## v12.0.0 değişiklikleri
 - Bildirim gönderim kaydı yalnızca bildirim başarıyla oluşturulduktan sonra yazılır.
