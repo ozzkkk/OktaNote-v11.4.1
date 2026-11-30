@@ -287,6 +287,7 @@
   });
 
   document.addEventListener('DOMContentLoaded', () => {
+    syncDisplayedVersion();
     ensureBanner();
     refreshStatus();
     registerSW();
