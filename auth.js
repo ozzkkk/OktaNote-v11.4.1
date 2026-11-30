@@ -223,6 +223,7 @@
     var emailEl = document.getElementById('drawer-account-email');
     var loginBtn = document.getElementById('drawer-account-open');
     var logoutBtn = document.getElementById('drawer-account-signout');
+    var manageBtn = document.getElementById('drawer-account-manage');
     if (!statusEl || !emailEl || !loginBtn || !logoutBtn) return;
     var user = session && session.user;
     statusEl.textContent = user ? 'Oturum açık' : 'Oturum kapalı';
@@ -230,6 +231,7 @@
     emailEl.textContent = user ? (user.email || 'E-posta bilgisi yok') : 'Henüz giriş yapılmadı';
     loginBtn.classList.toggle('hidden', !!user);
     logoutBtn.classList.toggle('hidden', !user);
+    if (manageBtn) manageBtn.classList.toggle('hidden', !user);
   }
   async function refreshDrawerMenu() {
     try {
