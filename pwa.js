@@ -16,6 +16,14 @@
 
   const $ = (id) => document.getElementById(id);
 
+  // Menüdeki sürüm metnini tek kaynak olan settings.js üzerinden üret.
+  // Böylece HTML içinde eski sürüm numarası kalıp kullanıcıyı yanıltmaz.
+  function syncDisplayedVersion() {
+    const el = $('drawer-app-version');
+    const version = window.YakitSettings && window.YakitSettings.APP_VERSION;
+    if (el && version) el.textContent = 'v' + version;
+  }
+
   function appShell() {
     return document.querySelector('.app-shell') || document.body;
   }
