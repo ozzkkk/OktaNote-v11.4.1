@@ -59,9 +59,13 @@
     return next;
   }
   function remoteToMap(rows) {
-    var map = {};
-    (rows || []).forEach(function (row) { map[row.collection + '/' + row.record_id] = row.data; });
-    return map;
+    var map = {}, revisions = {};
+    (rows || []).forEach(function (row) {
+      var key = row.collection + '/' + row.record_id;
+      map[key] = row.data;
+      revisions[key] = Number(row.revision);
+    });
+    return { map: map, revisions: revisions };
   }
   function planMerge(local, remote, base) {
     var merged = {};
@@ -103,42 +107,87 @@
     if (!user) throw new Error('Bulut senkronizasyonu için önce hesabınıza giriş yapın.');
     return { client: client, user: user };
   }
-  async function syncPhotos(client, user) {
-    if (!window.YakitApp || !window.YakitApp.getAllPhotos || !window.YakitApp.putPhoto) {
-      throw new Error('Yerel fotoğraf deposuna erişilemiyor.');
-    }
-    var localPhotos = await window.YakitApp.getAllPhotos();
-    var localIds = new Set();
+  async function sha256(blob) {
+    if (!window.crypto || !window.crypto.subtle) throw new Error('Fotoğraf güvenlik özeti hesaplanamıyor; HTTPS bağlantısını kontrol edin.');
+    var digest = await window.crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+    return Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
+  function validatePhotos(photos) {
+    var allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+    (photos || []).forEach(function (photo) {
+      if (!photo || photo.id == null || !(photo.blob instanceof Blob)) throw new Error('Yerel fotoğraf kaydı geçersiz.');
+      var id = String(photo.id), type = photo.blob.type || 'image/jpeg';
+      if (!id || id.length > 200 || /[\\/]/.test(id) || id === '.' || id === '..') throw new Error('Fotoğraf kimliği güvenli değil; aktarım durduruldu.');
+      if (!allowed.includes(type) || photo.blob.size < 1 || photo.blob.size > 15 * 1024 * 1024) {
+        throw new Error('Bir fotoğrafın türü veya boyutu bulut sınırlarını aşıyor (' + id + '). Hiçbir kayıt aktarılmadı.');
+      }
+    });
+  }
+  async function syncPhotos(client, user, localPhotos) {
+    var remote = await client.from('user_photos').select('photo_id,storage_path,mime_type,metadata').eq('user_id', user.id);
+    if (remote.error) throw remote.error;
+    var remoteById = {};
+    (remote.data || []).forEach(function (item) { remoteById[String(item.photo_id)] = item; });
+    var localIds = new Set(), uploaded = 0, downloaded = 0;
     for (var i = 0; i < localPhotos.length; i++) {
-      var photo = localPhotos[i];
-      if (!photo || !photo.id || !(photo.blob instanceof Blob)) continue;
-      var id = String(photo.id);
+      var photo = localPhotos[i], id = String(photo.id), path = user.id + '/' + id;
       localIds.add(id);
-      var path = user.id + '/' + id;
+      var localHash = await sha256(photo.blob);
+      var existing = remoteById[id];
+      if (existing) {
+        var remoteHash = existing.metadata && existing.metadata.sha256;
+        if (!remoteHash) {
+          var oldFile = await client.storage.from(BUCKET).download(existing.storage_path);
+          if (oldFile.error) throw oldFile.error;
+          remoteHash = await sha256(oldFile.data);
+        }
+        if (remoteHash !== localHash) {
+          throw new Error('Bulutta ve cihazda aynı kimliğe sahip farklı bir fotoğraf var (' + id + '). Fotoğrafın üzerine yazılmadı.');
+        }
+        if (!(existing.metadata && existing.metadata.sha256)) {
+          var stamped = await client.from('user_photos').update({ metadata: { sha256: localHash } })
+            .eq('user_id', user.id).eq('photo_id', id);
+          if (stamped.error) throw stamped.error;
+        }
+        continue;
+      }
       var upload = await client.storage.from(BUCKET).upload(path, photo.blob, {
-        upsert: true, contentType: photo.blob.type || 'image/jpeg'
+        upsert: false, contentType: photo.blob.type || 'image/jpeg'
       });
-      if (upload.error) throw upload.error;
-      var meta = await client.from('user_photos').upsert({
+      if (upload.error) {
+        // Önceki yarım kalmış aktarımda nesne yüklenmiş, metadata yazılamamış olabilir.
+        var orphan = await client.storage.from(BUCKET).download(path);
+        if (orphan.error) throw upload.error;
+        if (await sha256(orphan.data) !== localHash) {
+          throw new Error('Bulutta aynı kimliğe sahip farklı bir fotoğraf bulundu (' + id + '). Üzerine yazılmadı.');
+        }
+      }
+      var meta = await client.from('user_photos').insert({
         user_id: user.id, photo_id: id, storage_path: path,
         mime_type: photo.blob.type || 'image/jpeg', byte_size: photo.blob.size,
-        metadata: {}
-      }, { onConflict: 'user_id,photo_id' });
-      if (meta.error) throw meta.error;
+        metadata: { sha256: localHash }
+      });
+      if (meta.error) {
+        // Metadata daha önce başka bir cihaz tarafından eklenmişse güvenli biçimde tekrar oku.
+        var check = await client.from('user_photos').select('metadata,storage_path').eq('user_id', user.id).eq('photo_id', id).maybeSingle();
+        if (check.error || !check.data || !(check.data.metadata && check.data.metadata.sha256 === localHash)) throw meta.error;
+      }
+      uploaded++;
     }
-    var remote = await client.from('user_photos').select('photo_id,storage_path,mime_type').eq('user_id', user.id);
-    if (remote.error) throw remote.error;
-    var downloaded = 0;
     for (var j = 0; j < (remote.data || []).length; j++) {
-      var item = remote.data[j];
-      if (localIds.has(String(item.photo_id))) continue;
+      var item = remote.data[j], remoteId = String(item.photo_id);
+      if (localIds.has(remoteId)) continue;
       var file = await client.storage.from(BUCKET).download(item.storage_path);
       if (file.error) throw file.error;
-      await window.YakitApp.putPhoto(String(item.photo_id), file.data);
-      localIds.add(String(item.photo_id));
+      var expectedHash = item.metadata && item.metadata.sha256;
+      if (expectedHash && await sha256(file.data) !== expectedHash) {
+        throw new Error('Buluttaki fotoğrafın bütünlük kontrolü başarısız (' + remoteId + ').');
+      }
+      await window.YakitApp.putPhoto(remoteId, file.data);
+      localIds.add(remoteId);
       downloaded++;
     }
-    return { uploaded: localPhotos.length, downloaded: downloaded };
+    return { uploaded: uploaded, downloaded: downloaded };
   }
   async function runSync() {
     if (busy) throw new Error('Senkronizasyon zaten çalışıyor.');
@@ -160,26 +209,46 @@
       var base = readBaseline(user.id);
       var remoteResult = await client.from('user_records').select('collection,record_id,data,revision').eq('user_id', user.id);
       if (remoteResult.error) throw remoteResult.error;
-      var remoteMap = remoteToMap(remoteResult.data || []);
+      var remoteState = remoteToMap(remoteResult.data || []);
+      var remoteMap = remoteState.map;
       var plan = planMerge(localMap, remoteMap, base);
       if (plan.conflicts.length) {
         var names = plan.conflicts.slice(0, 6).join(', ');
         throw new Error('Çakışan kayıtlar bulundu (' + names + (plan.conflicts.length > 6 ? '…' : '') + '). Güvenlik için hiçbir bulut kaydı değiştirilmedi. Çakışma çözüm ekranı sonraki adımda eklenecek.');
       }
-      // Önce bulut yazımları. Çakışma kontrolü tamamlanmadan hiçbir kayıt değiştirilmez.
+      // Fotoğrafları kayıt değişikliklerinden önce doğrula/aktar; mevcut nesneler asla körlemesine ezilmez.
+      var localPhotos = await window.YakitApp.getAllPhotos();
+      validatePhotos(localPhotos);
+      var photoStats = await syncPhotos(client, user, localPhotos);
+      // Fotoğraf aktarımı sırasında yerel kayıt değiştiyse kayıt yazımına başlamadan dur.
+      var preWriteLocalMap = stateToMap(JSON.parse(JSON.stringify(window.YakitApp.getState())));
+      if (!same(preWriteLocalMap, localMap)) throw new Error('Senkronizasyon sırasında cihaz kayıtları değişti. Bulut kayıtlarına dokunulmadı; tekrar deneyin.');
+      // Optimistic concurrency: yalnızca okuduğumuz revision hâlâ güncelse kayıt yazılır.
       for (var i = 0; i < plan.upserts.length; i++) {
-        var row = plan.upserts[i];
-        var result = await client.from('user_records').upsert({
-          user_id: user.id, collection: row.collection, record_id: row.record_id, data: row.data
-        }, { onConflict: 'user_id,collection,record_id' });
-        if (result.error) throw result.error;
+        var row = plan.upserts[i], key = row.collection + '/' + row.record_id;
+        var payload = { user_id: user.id, collection: row.collection, record_id: row.record_id, data: row.data };
+        if (Object.prototype.hasOwnProperty.call(remoteState.revisions, key)) {
+          var updated = await client.from('user_records').update({ data: row.data })
+            .eq('user_id', user.id).eq('collection', row.collection)
+            .eq('record_id', row.record_id).eq('revision', remoteState.revisions[key])
+            .select('revision');
+          if (updated.error) throw updated.error;
+          if (!updated.data || updated.data.length !== 1) throw new Error('Bulut kaydı başka bir cihazda eşzamanlı değiştirildi (' + key + '). Hiçbir yeni sürümün üzerine yazılmadı; tekrar senkronize edin.');
+        } else {
+          var inserted = await client.from('user_records').insert(payload).select('revision');
+          if (inserted.error) throw new Error('Buluta yeni kayıt eklenemedi (' + key + '): ' + inserted.error.message);
+          if (!inserted.data || inserted.data.length !== 1) throw new Error('Bulut kaydı ekleme doğrulaması başarısız (' + key + ').');
+        }
       }
       for (var d = 0; d < plan.deletes.length; d++) {
-        var parts = plan.deletes[d].split('/');
-        var del = await client.from('user_records').delete().eq('user_id', user.id).eq('collection', parts[0]).eq('record_id', parts.slice(1).join('/'));
-        if (del.error) throw del.error;
+        var deleteKey = plan.deletes[d], parts = deleteKey.split('/');
+        var deleted = await client.from('user_records').delete()
+          .eq('user_id', user.id).eq('collection', parts[0])
+          .eq('record_id', parts.slice(1).join('/')).eq('revision', remoteState.revisions[deleteKey])
+          .select('record_id');
+        if (deleted.error) throw deleted.error;
+        if (!deleted.data || deleted.data.length !== 1) throw new Error('Silinmek üzere olan bulut kaydı başka bir cihazda değiştirildi (' + deleteKey + '). Kayıt korunarak işlem durduruldu.');
       }
-      var photoStats = await syncPhotos(client, user);
       // Kullanıcı aktarım sırasında yeni bir kayıt girdiyse eski anlık görüntüyle
       // state'i değiştirme; sonraki turda güvenli biçimde yeniden uzlaştırılabilir.
       var latestLocalMap = stateToMap(JSON.parse(JSON.stringify(window.YakitApp.getState())));
