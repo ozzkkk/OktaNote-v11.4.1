@@ -63,7 +63,8 @@ const settingsPersistenceContext = {
   },
   console: { warn: () => {}, error: () => {} }, Date, Intl, Blob, URL, TextEncoder, TextDecoder, atob, setTimeout, clearTimeout
 };
-runInNewContext(settings, settingsPersistenceContext, { timeout: 3000 });
+const settingsModuleSource = readFileSync(join(root, 'settings.js'), 'utf8');
+runInNewContext(settingsModuleSource, settingsPersistenceContext, { timeout: 3000 });
 const settingsApi = settingsPersistenceContext.window.YakitSettings;
 const originalDistanceUnit = settingsApi.get().distanceUnit;
 failSettingsWrite = true;
