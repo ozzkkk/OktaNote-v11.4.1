@@ -22,6 +22,17 @@ const manifest = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'ut
 ok('manifest name', manifest.name === 'Oktanote');
 ok('manifest id/start_url/scope', manifest.id === './' && manifest.start_url === './' && manifest.scope === './');
 
+const dataSafetySource = readFileSync(join(root, 'data-safety.js'), 'utf8');
+const dataSafetyContext = { window: {} };
+runInNewContext(dataSafetySource, dataSafetyContext, { timeout: 3000 });
+const inspectLocalData = dataSafetyContext.window.YakitDataSafety.inspect;
+const goodLocalState = { activeVehicleId: 'v1', vehicles: [{ id: 'v1', name: 'Test' }], refuels: [], expenses: [], trips: [], reminders: [], recurring: [], budgets: {} };
+ok('local data safety accepts valid state', inspectLocalData(JSON.stringify(goodLocalState)).ok);
+ok('local data safety rejects malformed JSON', !inspectLocalData('{broken').ok);
+ok('local data safety rejects missing vehicle list', !inspectLocalData(JSON.stringify({ vehicles: [], refuels: [] })).ok);
+ok('local data safety rejects malformed record collections', !inspectLocalData(JSON.stringify({ ...goodLocalState, refuels: {} })).ok);
+ok('local data safety rejects duplicate vehicle IDs', !inspectLocalData(JSON.stringify({ ...goodLocalState, vehicles: [{ id: 'v1', name: 'A' }, { id: 'v1', name: 'B' }] })).ok);
+
 const settings = readFileSync(join(root, 'settings.js'), 'utf8');
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 const appVer = (settings.match(/APP_VERSION = '([^']+)'/) || [])[1];
@@ -34,6 +45,9 @@ ok('settings renders only selected category', /if \(key !== activeGroup\) return
 ok('settings category navigation validates selection', /SETTINGS_GROUPS\.indexOf\(key\) === -1/.test(settingsUi) && /activeGroup = key/.test(settingsUi));
 
 const indexHtml = readFileSync(join(root, 'index.html'), 'utf8');
+ok('app blocks writes while recovery is required', indexHtml.includes('if (dataRecoveryRequired)') && indexHtml.includes('return false;'));
+ok('app offers raw local data export', /downloadDataRecoveryBackup/.test(indexHtml) && /dataRecoveryRaw/.test(indexHtml));
+ok('service worker caches data safety module', /'\.\/data-safety\.js'/.test(sw));
 const pwaJs = readFileSync(join(root, 'pwa.js'), 'utf8');
 ok('all secondary views expose a shared Home back button', /id="view-backbar"/.test(indexHtml) && /onclick="switchView\('home'\)"/.test(indexHtml));
 ok('back button visibility follows active view', /backBar\.classList\.toggle\('hidden', viewName === 'home'\)/.test(indexHtml));

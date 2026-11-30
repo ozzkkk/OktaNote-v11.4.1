@@ -1,4 +1,7 @@
-OKTANOTE v11.6.1 — TÜM EKRANLARDA ANA SAYFAYA DÖNÜŞ
+OKTANOTE v11.7.0 — YEREL KAYIT KURTARMA KORUMASI
+- Bozuk/eksik yerel kayıtlar sessizce varsayılan verilerle değiştirilmez.
+- Ham kayıt dosyası dışa aktarılabilir; kurtarma tamamlanana kadar kayıt yazımı engellenir.
+- Geçerli yedek geri yüklenince koruma kalkar.
 - Tüm alt ekranlara ortak geri düğmesi eklendi; her zaman Ana sayfaya döner.\n- Taşıtlarım, Analiz/İstatistikler ve diğer ekranlarda geri düğmesi tutarlı hale getirildi.\n- Kayıtlar ve Veri menülerine görünür simgeler eklendi.
 - Çevrimdışı/PWA ayarları ve OCR çevrimdışı hazırlığı Ayarlar → Bilgi altına taşındı.
 - Güncellemeleri denetle seçeneği Bilgi bölümüne alındı.

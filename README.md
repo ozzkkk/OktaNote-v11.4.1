@@ -1,6 +1,11 @@
-# Oktanote v11.6.1 — Tüm ekranlarda ana sayfaya dönüş
+# Oktanote v11.7.0 — Yerel kayıt kurtarma koruması
 
 v11.5.1’de ana gezinme ve Ayarlar ekranı açılır-kapanır gruplara dönüştürüldü. Dosya yedekleme ve cihaz içi otomatik yedekleme tek “Yedekler” başlığında birleştirildi. Yedeği paylaşma, şifreli yedek ve saklama sayısı seçenekleri arayüzden kaldırıldı.
+
+## v11.7.0 değişiklikleri
+- Bozuk yerel kayıtlar varsayılan verilerle sessizce ezilmez.
+- Ham kayıt dışa aktarılabilir; kayıt yazımı kurtarma tamamlanana kadar engellenir.
+- Geçerli yedek geri yüklendiğinde koruma kaldırılır.
 
 ## v11.6.1 değişiklikleri\n- Tüm alt ekranlara ortak geri düğmesi eklendi; her zaman Ana sayfa ekranına döner.\n- Taşıtlarım, Analiz/İstatistikler ve geri düğmesi eksik diğer ekranlarda gezinme tutarlı hale getirildi.\n\n## v11.6.0 değişiklikleri
 - Bilgi ekranında çevrimdışı/PWA ayrıntıları ayrı ve açılır bir alt menüye taşındı.
