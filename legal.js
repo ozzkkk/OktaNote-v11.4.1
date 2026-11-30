@@ -353,6 +353,7 @@
   // DEĞİŞİKLİK GÜNLÜĞÜ
   // ==================================================================
   var CHANGELOG = [
+    { v: '11.7.0', date: '2026-11-30', tr: ['Bozuk veya geçersiz cihaz kayıtları artık varsayılan örnek verilerle sessizce değiştirilmez.','Kayıt sorunu algılanırsa ham kayıt dışa aktarılabilir ve kayıt işlemleri kurtarma tamamlanana kadar durdurulur.','Geçerli yedek geri yüklendiğinde kayıt koruması otomatik kalkar.'], en: ['Corrupt local records are no longer silently replaced with demo defaults.','Raw data can be exported and writes are blocked until recovery.','Write protection clears after a valid backup is restored.'] },
     { v: '11.6.1', date: '2026-11-29', tr: [
       'Tüm alt ekranlara ortak geri düğmesi eklendi; düğme her zaman doğrudan Ana sayfa ekranına döner.',
       'Taşıtlarım, Analiz/İstatistikler, Dolumlar ve diğer ekranlarda eksik olan geri düğmesi tamamlandı.',
