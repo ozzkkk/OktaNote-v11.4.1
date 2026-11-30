@@ -154,6 +154,11 @@ ok('cloud sync takes a local safety backup before reading/writing cloud records'
 ok('cloud sync detects divergent edits before cloud writes', /plan\.conflicts\.length/.test(syncSource) && syncSource.indexOf('plan.conflicts.length') < syncSource.indexOf('for (var i = 0; i < plan.upserts.length; i++)'));
 ok('cloud sync does not embed service-role or secret keys', !/service_role|SUPABASE_SERVICE_ROLE_KEY|sb_secret_/i.test(syncSource));
 ok('cloud sync checks for local edits during transfer', /latestLocalMap/.test(syncSource) && /Senkronizasyon sırasında cihazda yeni değişiklik/.test(syncSource));
+ok('cloud sync uses optimistic revision checks for updates', /eq\('revision', remoteState\.revisions\[key\]\)/.test(syncSource) && /updated\.data\.length !== 1/.test(syncSource));
+ok('cloud sync uses revision checks for deletes', /eq\('revision', remoteState\.revisions\[deleteKey\]\)/.test(syncSource));
+ok('cloud photos are SHA-256 checked before reuse', /async function sha256\(blob\)/.test(syncSource) && /remoteHash !== localHash/.test(syncSource));
+ok('cloud photo uploads never overwrite existing objects', /upsert: false/.test(syncSource) && !/upsert: true/.test(syncSource));
+ok('cloud photo type and size limits are validated before record writes', /function validatePhotos\(photos\)/.test(syncSource) && /15 \* 1024 \* 1024/.test(syncSource) && syncSource.indexOf('validatePhotos(localPhotos)') < syncSource.indexOf('for (var i = 0; i < plan.upserts.length; i++)'));
 ok('account UI exposes explicit cloud sync controls', /YakitSync\.renderPanel\(\)/.test(readFileSync(join(root, 'auth.js'), 'utf8')) && /YakitSync\.bindPanel/.test(readFileSync(join(root, 'auth.js'), 'utf8')));
 ok('service worker precaches cloud sync module', /'\.\/sync\.js'/.test(sw));
 
