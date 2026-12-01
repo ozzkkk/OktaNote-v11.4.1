@@ -115,14 +115,15 @@
     });
     return { map: map, revisions: revisions, physical: physical };
   }
-  function mergeAppState(local, remote, base, mergedVehicles) {
+  function mergeAppState(local, remote, base, mergedVehicles, resolutions) {
     local = local && typeof local === 'object' ? local : {};
     remote = remote && typeof remote === 'object' ? remote : {};
     base = base && typeof base === 'object' ? base : null;
+    resolutions = resolutions || {};
     var localBudgets = local.budgets && typeof local.budgets === 'object' && !Array.isArray(local.budgets) ? local.budgets : {};
     var remoteBudgets = remote.budgets && typeof remote.budgets === 'object' && !Array.isArray(remote.budgets) ? remote.budgets : {};
     var baseBudgets = base && base.budgets && typeof base.budgets === 'object' && !Array.isArray(base.budgets) ? base.budgets : {};
-    var budgets = {}, conflicts = [];
+    var budgets = {}, conflicts = [], conflictItems = [];
     var ids = new Set(Object.keys(localBudgets).concat(Object.keys(remoteBudgets), Object.keys(baseBudgets)));
     ids.forEach(function (id) {
       var hasLocal = Object.prototype.hasOwnProperty.call(localBudgets, id);
@@ -132,11 +133,19 @@
       var r = hasRemote ? remoteBudgets[id] : undefined;
       var b = hasBase ? baseBudgets[id] : undefined;
       var localChanged = !same(l, b), remoteChanged = !same(r, b), chosen;
+      var budgetKey = 'app_state/budgets/' + id;
       if (!hasBase) {
-        if (hasLocal && hasRemote && !same(l, r)) conflicts.push('app_state/budgets/' + id);
-        else chosen = hasLocal ? l : r;
+        if (hasLocal && hasRemote && !same(l, r)) {
+          var firstFingerprint = stable({ local: l, remote: r, base: b });
+          var firstChoice = resolutions[budgetKey];
+          if (firstChoice && firstChoice.fingerprint === firstFingerprint) chosen = firstChoice.side === 'local' ? l : r;
+          else { conflicts.push(budgetKey); conflictItems.push({ key: budgetKey, local: l, remote: r, base: b, fingerprint: firstFingerprint }); }
+        } else chosen = hasLocal ? l : r;
       } else if (localChanged && remoteChanged && !same(l, r)) {
-        conflicts.push('app_state/budgets/' + id);
+        var fingerprint = stable({ local: l, remote: r, base: b });
+        var choice = resolutions[budgetKey];
+        if (choice && choice.fingerprint === fingerprint) chosen = choice.side === 'local' ? l : r;
+        else { conflicts.push(budgetKey); conflictItems.push({ key: budgetKey, local: l, remote: r, base: b, fingerprint: fingerprint }); }
       } else {
         chosen = localChanged ? l : r;
       }
@@ -147,7 +156,7 @@
     var remoteActive = remote.activeVehicleId || null;
     var activeVehicleId = validIds.has(localActive) ? localActive :
       (validIds.has(remoteActive) ? remoteActive : ((mergedVehicles || [])[0] || {}).id || null);
-    return { value: { budgets: budgets, activeVehicleId: activeVehicleId }, conflicts: conflicts };
+    return { value: { budgets: budgets, activeVehicleId: activeVehicleId }, conflicts: conflicts, conflictItems: conflictItems };
   }
   function planMerge(local, remote, base, resolutions) {
     var merged = {};
@@ -189,8 +198,9 @@
       }
     });
     var vehicles = Object.keys(merged).filter(function (key) { return key.indexOf('vehicles/') === 0; }).map(function (key) { return merged[key]; });
-    var app = mergeAppState(local[appKey], remote[appKey], base && base[appKey], vehicles);
+    var app = mergeAppState(local[appKey], remote[appKey], base && base[appKey], vehicles, resolutions);
     conflicts = conflicts.concat(app.conflicts);
+    conflictItems = conflictItems.concat(app.conflictItems);
     merged[appKey] = app.value;
     if (!Object.prototype.hasOwnProperty.call(remote, appKey) || !same(app.value, remote[appKey])) {
       upserts.push({ collection: 'app_state', record_id: '__app_state__', data: app.value });
