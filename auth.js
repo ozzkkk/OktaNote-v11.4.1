@@ -354,7 +354,14 @@
     }
   }
 
-  window.YakitAuth = { open: open, refreshDrawerMenu: refreshDrawerMenu, signOutFromMenu: signOutFromMenu, getClient: getClient, getSession: async function () {
+  async function openDeleteAccount() {
+    var c = await getClient();
+    var result = await c.auth.getSession();
+    if (result.error) throw result.error;
+    if (!result.data.session) { await open(); return; }
+    renderDeleteAccountConfirm();
+  }
+  window.YakitAuth = { open: open, openDeleteAccount: openDeleteAccount, refreshDrawerMenu: refreshDrawerMenu, signOutFromMenu: signOutFromMenu, getClient: getClient, getSession: async function () {
     var c = await getClient();
     var result = await c.auth.getSession();
     if (result.error) throw result.error;
