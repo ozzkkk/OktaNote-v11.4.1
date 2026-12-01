@@ -175,6 +175,15 @@ ok('cloud sync checks for local edits during transfer', /latestLocalMap/.test(sy
 ok('cloud sync uses optimistic revision checks for updates', /eq\('revision', remoteState\.revisions\[key\]\)/.test(syncSource) && /updated\.data\.length !== 1/.test(syncSource));
 ok('cloud sync uses revision checks for deletes', /eq\('revision', remoteState\.revisions\[deleteKey\]\)/.test(syncSource));
 ok('cloud photos are SHA-256 checked before reuse', /async function sha256\(blob\)/.test(syncSource) && /remoteHash !== localHash/.test(syncSource));
+ok('photo deletion API removes a local IndexedDB photo', /deletePhoto: async \(id\) => \{ await idbDeletePhotos\(\[String\(id\)\]\)/.test(indexHtml));
+ok('photo sync stores a per-account photo baseline', /PHOTO_BASELINE_PREFIX/.test(syncSource) && /writePhotoBaseline\(user\.id, photoStats\.photoIds\)/.test(syncSource));
+ok('photo sync tombstones locally deleted cloud photos only after a prior baseline', /if \(previousIds\)/.test(syncSource) && /update\(\{ deleted_at: new Date\(\)\.toISOString\(\) \}\)/.test(syncSource));
+ok('photo sync never downloads tombstoned photos', /if \(item\.deleted_at \|\| localIds\.has\(remoteId\)\) continue/.test(syncSource));
+ok('photo sync removes tombstoned photos from other devices', /if \(deletedItem\.deleted_at && localById\[deletedId\]\)/.test(syncSource) && /window\.YakitApp\.deletePhoto\(deletedId\)/.test(syncSource));
+ok('photo IDs with cloud tombstones cannot be uploaded again', /if \(existing && existing\.deleted_at\)/.test(syncSource));
+ok('photo tombstone migration is included', existsSync(join(root, 'supabase/migrations/20261201000200_photo_deletion_tombstones.sql')));
+ok('app and service worker cache versions match', /APP_VERSION = '12\.8\.2'/.test(settings) && /CACHE_VERSION = '12\.8\.2'/.test(sw));
+
 ok('cloud photo uploads never overwrite existing objects', /upsert: false/.test(syncSource) && !/upsert: true/.test(syncSource));
 ok('cloud photo type and size limits are validated before record writes', /function validatePhotos\(photos\)/.test(syncSource) && /15 \* 1024 \* 1024/.test(syncSource) && syncSource.indexOf('validatePhotos(localPhotos)') < syncSource.indexOf('for (var i = 0; i < plan.upserts.length; i++)'));
 ok('account UI exposes explicit cloud sync controls', /YakitSync\.renderPanel\(\)/.test(readFileSync(join(root, 'auth.js'), 'utf8')) && /YakitSync\.bindPanel/.test(readFileSync(join(root, 'auth.js'), 'utf8')));
