@@ -14,20 +14,20 @@ The migration creates:
 
 RLS policies scope table access to `auth.uid()`. Storage policies require the first object-path segment to equal the authenticated user's UUID.
 
-## App sync behavior (v12.3.0)
+## App sync behavior (v12.4.0)
 
 - Sync is **off by default**. Opening or signing into an account does not upload local data.
 - The user must open the account panel and explicitly enable cloud sync. Sync remains manually initiated; it does not run in the background.
 - Before each sync attempt, Oktanote creates a local safety backup including photos.
 - Records are reconciled by collection and record ID against a per-user, per-device baseline.
-- If both the device and cloud changed the same record differently, the operation stops before record writes. Record updates/deletes also use the fetched revision as an optimistic concurrency guard, so a change made by another device after the initial read is not silently overwritten.
+- If both the device and cloud changed the same record differently, the operation stops before record writes and saves a per-account conflict snapshot on that device. The account panel displays both JSON versions; the user chooses the local or cloud copy for each conflict before retrying. Choices are tied to a fingerprint of the exact compared versions and are discarded if either side changes.
 - Records and photo files are scoped to the signed-in user. The browser uses only the publishable key and the authenticated session.
 - Turning sync off does not delete cloud records or local data.
 
 ## Current scope / limitations
 
 - The current version transfers vehicles, refuels, expenses, trips, reminders, recurring entries, budgets and photo files.
-- Conflicting records are detected and reported, but a guided conflict-resolution screen is not implemented yet. Resolve by keeping the existing device/cloud copy unchanged until that UI is available; do not reset local data to bypass the warning.
+- Conflict resolution supports choosing the device copy or cloud copy per conflicting record. It does not automatically merge individual fields; review both versions before choosing. Never reset local data to bypass a conflict.
 - Photo additions/downloads are synchronized. Existing cloud photos are compared using SHA-256; a different file with the same photo ID is rejected instead of overwritten. Photo deletion propagation and automatic background synchronization are intentionally not enabled yet.
 - A sync interrupted after some cloud writes can be safely retried; the next attempt re-reads cloud records and checks them against the saved baseline.
 - The migration does not read, modify or upload any device data.
