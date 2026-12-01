@@ -2181,6 +2181,7 @@
             ['Hava durumu','cloud-sun',function(){switchView('settings');YakitSettingsUI.openGroup('Hava durumu');}],
             ['Yedekler','database',function(){switchView('settings');YakitSettingsUI.openGroup('Yedekler');}],
             ['Fiş okuma (OCR)','receipt',function(){switchView('settings');YakitSettingsUI.openGroup('Fiş okuma (OCR)');}],
+            ['Güncellemeleri denetle','arrows-rotate',function(){switchView('settings');YakitSettingsUI.openGroup('Güncellemeler');}],
 
         ]},
         records: { title: 'Kayıtlar', items: [
@@ -2517,6 +2518,25 @@
         }
     }
 
+    function updateHomeClockBadge(weather) {
+        const badge = document.getElementById('weather-badge-top');
+        if (!badge) return;
+        const now = new Date();
+        const time = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+        const city = window.YakitWeather && window.YakitWeather.selected();
+        const cached = weather && weather.ok ? weather : (window.YakitWeather && window.YakitWeather.readCache());
+        const temp = cached && isFinite(Number(cached.temp)) ? ' · ' + Math.round(Number(cached.temp)) + '°C' : '';
+        const cityName = city && city.name ? city.name + ' · ' : '';
+        badge.textContent = time + ' · ' + cityName + (temp ? temp.slice(3) : 'Hava durumu seçilmedi');
+        badge.classList.remove('hidden');
+        badge.title = cityName ? cityName + ' güncel hava durumu' : 'Saat ve hava durumu';
+    }
+    function startHomeClock() {
+        updateHomeClockBadge();
+        if (window.__oktanoteClockTimer) clearInterval(window.__oktanoteClockTimer);
+        window.__oktanoteClockTimer = setInterval(function () { updateHomeClockBadge(); }, 30000);
+    }
+
     function applyWeatherResult(res) {
         const statusEl = document.getElementById('weather-status-text');
         const condEl = document.getElementById('refuel-weather-cond');
@@ -2537,7 +2557,8 @@
         if (condEl) condEl.value = res.cond;
         if (tempEl) tempEl.value = res.temp;
         if (iconEl && window.YakitWeather) iconEl.className = 'fa-solid ' + window.YakitWeather.iconFor(res.cond) + ' text-amber-500';
-        if (topBadge) { topBadge.textContent = res.temp + '°C'; topBadge.classList.remove('hidden'); }
+        if (topBadge) { topBadge.textContent = (res.city && res.city.name ? res.city.name + ' · ' : '') + res.temp + '°C'; topBadge.classList.remove('hidden'); }
+        updateHomeClockBadge(res);
         const when = new Date(res.at || Date.now()).toTimeString().slice(0, 5);
         const name = (res.city && res.city.name) || '';
         if (statusEl) {
@@ -4288,6 +4309,8 @@
     window.addEventListener('DOMContentLoaded', () => {
         showDataRecoveryNotice();
         renderAll();
+        if (window.renderBottomNav) window.renderBottomNav();
+        startHomeClock();
         initPhotonBaseSetting();
         // v10.9: açılışta seçili şehrin hava durumunu sessizce güncelle
         try { updateWeatherCityBadge(); } catch (e) {}
