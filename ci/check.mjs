@@ -181,6 +181,7 @@ ok('contact has home back navigation', indexHtml.includes("YakitContact.close();
 ok('Data settings category removed', !settingsUi.includes("group('Veri'") && !settingsUi.includes("'Veri',"));
 ok('CSV tools grouped with backups', /title: 'CSV raporu indir'/.test(settingsUi) && /title: 'CSV içe aktar'/.test(settingsUi));
 ok('application about section renamed', indexHtml.includes('<span>Uygulama hakkında</span>') && settingsUi.includes("group('Uygulama hakkında'"));
+ok('App About drawer item opens the matching settings group', /openGroup\\('Uygulama hakkında'\\)/.test(indexHtml));
 ok('account opens the account screen directly', /onclick="toggleDrawer\(false\); if\(window\.YakitAuth\) window\.YakitAuth\.open\(\)"/.test(indexHtml));
 const authSource = readFileSync(join(root, 'auth.js'), 'utf8');
 ok('account screen includes home navigation and sign-out action', /data-auth-home/.test(authSource) && /oktanote-auth-signout/.test(authSource));
