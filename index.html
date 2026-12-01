@@ -95,12 +95,32 @@
                 border: 1px solid #cbd5e1;
             }
         }
+        /* Flex içindeki ana içerik, kısa masaüstü ekranlarda küçülüp kayabilsin. */
+        #app > main {
+            min-height: 0;
+            overscroll-behavior-y: contain;
+        }
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
         .no-scrollbar {
             -ms-overflow-style: none;
             scrollbar-width: none;
+        }
+        /* Masaüstünde kaydırma çubuğunu görünür yap; alt içerik erişilebilir olsun. */
+        @media (min-width: 640px) {
+            #app > main.no-scrollbar {
+                scrollbar-width: thin;
+                scrollbar-color: #94a3b8 transparent;
+            }
+            #app > main.no-scrollbar::-webkit-scrollbar {
+                display: block;
+                width: 8px;
+            }
+            #app > main.no-scrollbar::-webkit-scrollbar-thumb {
+                background: #94a3b8;
+                border-radius: 8px;
+            }
         }
         .drawer-backdrop {
             transition: opacity 0.25s ease;
