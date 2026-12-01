@@ -1588,9 +1588,14 @@
         oldUrls.forEach(url => { try { URL.revokeObjectURL(url); } catch (e) {} });
         photoUrlCache.clear();
         sessionAddedPhotoIds.clear();
+        // Aynı hesabın farklı cihazlarında sıfırlama aynı boş araç kimliğini üretir.
+        // Böylece iki cihaz bağımsız sıfırlansa bile senkronizasyonda çift "Aracım" oluşmaz.
+        // Bulut senkronizasyon baseline'ları özellikle korunur: bunlar eski bulut
+        // kayıtlarının silinmesini diğer cihaza güvenli biçimde iletmek için gereklidir.
+        const emptyVehicleId = 'v-oktanote-empty-default';
         state = {
-            activeVehicleId: 'v' + Date.now(),
-            vehicles: [{ id: 'v' + Date.now(), name: 'Aracım', odometer: 0, fuelType: 'Benzin', tankCapacity: 50, icon: 'car', color: 'slate' }],
+            activeVehicleId: emptyVehicleId,
+            vehicles: [{ id: emptyVehicleId, name: 'Aracım', odometer: 0, fuelType: 'Benzin', tankCapacity: 50, icon: 'car', color: 'slate' }],
             refuels: [], expenses: [], trips: [], reminders: [], budgets: {}, recurring: []
         };
         state.activeVehicleId = state.vehicles[0].id;
