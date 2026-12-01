@@ -3678,6 +3678,7 @@
             });
         },
         putPhoto: async (id, blob) => { await idbPutPhoto(id, blob); },
+        deletePhoto: async (id) => { await idbDeletePhotos([String(id)]); revokePhotoUrl(String(id)); },
         replaceAllPhotos: async (records) => {
             if (!Array.isArray(records)) throw new Error('Fotoğraf listesi geçersiz');
             await idbClearPhotos();
