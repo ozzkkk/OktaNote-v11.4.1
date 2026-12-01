@@ -143,7 +143,7 @@ const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 const authDeletionSource = readFileSync(join(root, 'auth.js'), 'utf8');
 const syncLifecycleSource = readFileSync(join(root, 'sync.js'), 'utf8');
 const deleteFunction = readFileSync(join(root, 'supabase/functions/delete-account/index.ts'), 'utf8');
-ok('account deletion requires explicit cloud-data checkbox confirmation', authDeletionSource.includes('oktanote-delete-cloud-confirm') && authSource.includes('DELETE_MY_OKTANOTE_ACCOUNT'));
+ok('account deletion requires explicit cloud-data checkbox confirmation', authDeletionSource.includes('oktanote-delete-cloud-confirm') && authDeletionSource.includes('DELETE_MY_OKTANOTE_ACCOUNT'));
 ok('account deletion invokes authenticated server function', authDeletionSource.includes("functions.invoke('delete-account'") && authDeletionSource.includes('Authorization: \'Bearer \''));
 ok('account deletion removes local sync metadata but keeps local app data', authDeletionSource.includes('oktanote-cloud-sync-baseline-v1:') && authDeletionSource.includes("setItem('oktanote-cloud-sync-enabled-v1', 'false')"));
 ok('account drawer exposes delete account action', indexHtml.includes("['Hesabı sil','user-xmark'"));
