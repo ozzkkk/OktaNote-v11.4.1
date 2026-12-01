@@ -5,7 +5,7 @@ begin;
 
 create table if not exists public.user_records (
   user_id uuid not null references auth.users(id) on delete cascade,
-  collection text not null check (collection in ('vehicles','refuels','expenses','trips','reminders','recurring','budgets')),
+  collection text not null check (collection in ('vehicles','refuels','expenses','trips','reminders','recurring','budgets','app_state')),
   record_id text not null,
   data jsonb not null check (jsonb_typeof(data) = 'object'),
   revision bigint not null default 1 check (revision > 0),
