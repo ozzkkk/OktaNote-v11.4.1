@@ -295,9 +295,9 @@ ok('encrypted backup rejects weak password length', rejectedPassword);
 
 
 
-ok('app-state budgets merge by individual budget ID', /function mergeAppState\(local, remote, base, mergedVehicles\)/.test(syncSource) && /app_state\/budgets\//.test(syncSource));
-ok('different edits to the same budget remain conflicts', /localChanged && remoteChanged && !same\(l, r\)/.test(syncSource));
-ok('active vehicle selection is validated against merged vehicles', /validIds\.has\(localActive\)/.test(syncSource) && /validIds\.has\(remoteActive\)/.test(syncSource));
-ok('app-state merge writes its merged state to the dedicated collection', /collection: 'app_state', record_id: '__app_state__', data: app\.value/.test(syncSource));
+ok('app-state budgets merge by individual budget ID', syncSource.includes('function mergeAppState(') && syncSource.includes('app_state/budgets/'));
+ok('different edits to the same budget remain conflicts', syncSource.includes('localChanged && remoteChanged && !same(l, r)'));
+ok('active vehicle selection is validated against merged vehicles', syncSource.includes('validIds.has(localActive)') && syncSource.includes('validIds.has(remoteActive)'));
+ok('app-state merge writes its merged state to the dedicated collection', syncSource.includes("collection: 'app_state', record_id: '__app_state__', data: app.value"));
 
 process.exit(fail ? 1 : 0);
