@@ -144,6 +144,7 @@ const cacheVer = (sw.match(/CACHE_VERSION = '([^']+)'/) || [])[1];
 ok('version match', appVer && appVer === cacheVer, appVer + ' / ' + cacheVer);
 
 const settingsUi = readFileSync(join(root, 'settings-ui.js'), 'utf8');
+const settingsSource = readFileSync(join(root, 'settings.js'), 'utf8');
 ok('settings defaults to Genel tercihler', /var activeGroup = 'Genel tercihler'/.test(settingsUi));
 ok('settings renders only selected category', /if \(key !== activeGroup\) return ''/.test(settingsUi));
 ok('settings category navigation validates selection', /SETTINGS_GROUPS\.indexOf\(key\) === -1/.test(settingsUi) && /activeGroup = key/.test(settingsUi));
