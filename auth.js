@@ -103,9 +103,25 @@
         '</div>' +
         '<p class="text-xs text-slate-500">Yerel kayıtlarınız bu cihazda korunuyor. Bulut senkronizasyonu ayrıca ve yalnızca sizin onayınızla çalışır.</p>' +
         (window.YakitSync ? window.YakitSync.renderPanel() : '') +
+        '<button type="button" id="oktanote-auth-signout" class="w-full rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600"><i class="fa-solid fa-right-from-bracket mr-2"></i>Oturumu kapat</button>' +
         baseNotice() +
       '</div>');
-    if (window.YakitSync) window.YakitSync.bindPanel(document.getElementById(MODAL_ID));
+    var modal = document.getElementById(MODAL_ID);
+    var header = modal && modal.querySelector('[data-modal-title]') && modal.querySelector('[data-modal-title]').parentElement;
+    if (header && !header.querySelector('[data-auth-home]')) {
+      var back = document.createElement('button');
+      back.type = 'button'; back.setAttribute('data-auth-home','true');
+      back.className = 'mr-2 inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100';
+      back.innerHTML = '<i class="fa-solid fa-arrow-left"></i><span>Ana sayfa</span>';
+      back.addEventListener('click', function () {
+        if (window.OktanoteUI) window.OktanoteUI.close(MODAL_ID);
+        if (typeof window.switchView === 'function') window.switchView('home');
+      });
+      header.insertBefore(back, header.firstChild);
+    }
+    var signout = document.getElementById('oktanote-auth-signout');
+    if (signout) signout.addEventListener('click', function () { signOut(false); });
+    if (window.YakitSync) window.YakitSync.bindPanel(modal);
   }
   function renderForm(mode, message) {
     recoveryMode = false;
