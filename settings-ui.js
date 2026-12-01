@@ -52,7 +52,7 @@
       '</span>' + right + '</' + tag + '>';
   }
 
-  var SETTINGS_GROUPS = ['Genel tercihler', 'Hava durumu', 'Yedekler', 'Fiş okuma (OCR)', 'Bilgi'];
+  var SETTINGS_GROUPS = ['Genel tercihler', 'Hava durumu', 'Yedekler', 'Fiş okuma (OCR)', 'Uygulama hakkında'];
   var activeGroup = 'Genel tercihler';
   var pwaSettingsExpanded = false;
   var expandedGroups = Object.create(null);
@@ -149,7 +149,7 @@
     ].join(''));
 
     // Bilgi menüsü: her seçenek ayrı bir satır; PWA ayrıntıları kendi alt menüsünde.
-    html += group('Bilgi', [
+    html += group('Uygulama hakkında', [
       row({ icon: 'circle-question', iconBg: '#dbeafe', iconFg: '#1d4ed8', title: 'Nasıl kullanılır?',
             desc: 'Adım adım kullanım kılavuzu', action: 'legal-help', arrow: true }),
       row({ icon: 'clock-rotate-left', iconBg: '#fbcfe8', iconFg: '#9d174d', title: 'Değişiklik Günlüğü',
