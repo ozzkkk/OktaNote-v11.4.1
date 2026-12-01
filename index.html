@@ -483,10 +483,7 @@
 
         <!-- 5. GEZİ KAYDI GÖRÜNÜMÜ -->
         <section id="view-trips" class="hidden space-y-3 pt-1">
-            <div class="flex items-center justify-between px-1">
-                <h2 class="font-bold text-slate-800 text-base">Gezi Kayıtları</h2>
-                <button onclick="openTripModal()" class="text-xs bg-slate-800 text-white px-3 py-1.5 rounded-xl font-medium">+ Yeni Gezi</button>
-            </div>
+            <div class="px-1"><h2 class="font-bold text-slate-800 text-base">Gezi Kayıtları</h2></div>
             <div id="gps-panel" class="space-y-1"></div>
             <div id="trips-browse"></div>
             <div id="trips-list" class="space-y-2.5"></div>
@@ -734,6 +731,10 @@
                     <div class="font-semibold text-slate-800 text-sm">Yeni Gezi</div>
                     <div class="text-[11px] text-slate-400">Güzergah ve mesafe kaydı oluştur</div>
                 </div>
+            </button>
+            <button onclick="toggleActionSheet(false); switchView('trips'); if(window.YakitGPS) YakitGPS.start()" class="w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-left transition">
+                <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-location-crosshairs text-sm"></i></div>
+                <div><div class="font-semibold text-slate-800 text-sm">GPS ile gezi başlat</div><div class="text-[11px] text-slate-400">Konumla mesafe kaydet</div></div>
             </button>
         </div>
     </div>
@@ -1373,15 +1374,16 @@
     </div>
 
     <!-- v10.9: İLETİŞİM FORMU -->
-    <div id="contact-modal" style="z-index:80" class="hidden absolute inset-0 bg-slate-900/50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl flex flex-col max-h-full">
+    <div id="contact-modal" style="z-index:80" class="hidden absolute inset-0 bg-white flex flex-col">
+        <div class="bg-white w-full flex-1 flex flex-col max-h-full">
             <div class="flex items-center gap-2.5 p-4 pb-3 shrink-0 border-b border-slate-100">
+                <button type="button" onclick="YakitContact.close(); switchView('home')" aria-label="Ana sayfaya dön" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-arrow-left"></i></button>
                 <span class="w-9 h-9 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-envelope"></i></span>
                 <div class="min-w-0 flex-1">
                     <div class="font-bold text-slate-800 text-sm">İletişim</div>
                     <div class="text-[10px] text-slate-400">o.elver@gmail.com</div>
                 </div>
-                <button type="button" onclick="YakitContact.close()" aria-label="Kapat" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+                
             </div>
             <div class="px-4 py-3 space-y-2.5 overflow-y-auto no-scrollbar">
                 <div class="grid grid-cols-2 gap-2">
