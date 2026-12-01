@@ -619,19 +619,9 @@
         </div>
         <div class="flex-1 overflow-y-auto py-3 px-3 space-y-2 text-sm">
             <div class="space-y-1">
-                <button type="button" onclick="openDrawerSubmenu('account')" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
+                <button type="button" onclick="toggleDrawer(false); if(window.YakitAuth) window.YakitAuth.open()" class="w-full flex items-center px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
                     <span class="flex items-center gap-3.5"><span class="w-5 h-5 rounded-full bg-rose-600 text-white inline-flex items-center justify-center shadow-sm"><i class="fa-solid fa-gauge-high text-[10px]"></i></span>Hesap</span>
-                    <i class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform" data-drawer-chevron="account"></i>
                 </button>
-                <div data-drawer-panel="account" class="hidden ml-4 pl-3 border-l border-slate-200 space-y-1">
-                    <div class="px-3 py-2">
-                        <div id="drawer-account-status" class="text-[11px] font-semibold text-slate-500">Hesap durumu kontrol ediliyor…</div>
-                        <div id="drawer-account-email" class="mt-1 text-xs text-slate-500 break-all"> </div>
-                        <div class="mt-1 text-[10px] text-slate-400">Bulut senkronizasyonu isteğe bağlıdır.</div>
-                    </div>
-                    <button type="button" id="drawer-account-open" onclick="if (window.YakitAuth) window.YakitAuth.open()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-blue-50 text-blue-700 text-left"><i id="drawer-account-action-icon" class="fa-solid fa-cloud-arrow-up w-5 mr-1 text-center"></i><span id="drawer-account-action-label">Hesap ve bulut ayarları</span></button>
-                    <button type="button" id="drawer-account-signout" onclick="if (window.YakitAuth) window.YakitAuth.signOutFromMenu()" class="hidden w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-rose-600 text-left"><i class="fa-solid fa-right-from-bracket w-5 mr-1 text-center"></i><span>Oturumu kapat</span></button>
-                </div>
             </div>
             <div class="space-y-1">
                 <button type="button" onclick="openDrawerSubmenu('settings')" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
