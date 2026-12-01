@@ -148,8 +148,12 @@ ok('account deletion requires explicit cloud-data checkbox confirmation', authDe
 ok('account deletion invokes authenticated server function', authDeletionSource.includes("functions.invoke('delete-account'") && authDeletionSource.includes('Authorization: \'Bearer \''));
 ok('account deletion removes local sync metadata but keeps local app data', authDeletionSource.includes('oktanote-cloud-sync-baseline-v1:') && authDeletionSource.includes("setItem('oktanote-cloud-sync-enabled-v1', 'false')"));
 ok('account drawer exposes delete account action', accountIndexSource.includes("['Hesabı sil','user-xmark'"));
+ok('update action uses an icon present in the bundled icon font', accountIndexSource.includes("['Güncellemeleri denetle','rotate-left'") && readFileSync(join(root, 'settings-ui.js'), 'utf8').includes("icon: 'rotate-left'"));
+ok('update action is rendered inside its own settings group', /group\('Güncellemeler', \[\s*row\(\{ icon: 'rotate-left'/.test(readFileSync(join(root, 'settings-ui.js'), 'utf8')));
 ok('server deletion verifies user and removes storage, cloud rows and auth user', deleteFunction.includes('admin.auth.getUser(token)') && deleteFunction.includes('bucket.remove(paths)') && deleteFunction.includes('from("user_records").delete()') && deleteFunction.includes('admin.auth.admin.deleteUser(userId)'));
 ok('enabled cloud sync runs on startup and before app exit', accountIndexSource.includes("autoSync('startup')") && accountIndexSource.includes('syncBeforeExit()'));
+ok('exit waits for an active sync instead of skipping it', /function runSync\(\)[\s\S]*activeSyncPromise/.test(syncLifecycleSource) && /async function syncBeforeExit\(\)[\s\S]*return await runSync\(\)/.test(syncLifecycleSource));
+ok('sync UI explains automatic startup and exit behavior', syncLifecycleSource.includes('açılışta ve çıkışta otomatik') && syncLifecycleSource.includes('uygulama açılırken ve uygulama içindeki çıkış işlemi sırasında otomatik eşitlenir'));
 ok('cloud sync records and displays last successful sync time', syncLifecycleSource.includes('LAST_SYNC_PREFIX') && syncLifecycleSource.includes('Son senkronizasyon:'));
 
 const appVer = (settings.match(/APP_VERSION = '([^']+)'/) || [])[1];

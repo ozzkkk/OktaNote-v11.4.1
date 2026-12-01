@@ -1,6 +1,7 @@
 /* Oktanote — isteğe bağlı, kayıt bazlı Supabase senkronizasyonu.
- * İlk aktarım öncesinde yerel güvenlik yedeği alır. Çakışmada hiçbir kayıt yazmaz.
- * Yerel veriler yalnızca kullanıcı açıkça etkinleştirip "Şimdi senkronize et" dediğinde aktarılır.
+ * Kullanıcı etkinleştirdiğinde açılışta ve uygulama çıkışında otomatik çalışır;
+ * "Şimdi senkronize et" düğmesi elle eşitlemeyi de korur. İlk aktarım öncesinde
+ * yerel güvenlik yedeği alır; çakışmada hiçbir kayıt üzerine yazılmaz.
  */
 (function () {
   'use strict';
@@ -12,6 +13,7 @@
   var BUCKET = 'oktanote-private';
   var COLLECTIONS = ['vehicles', 'refuels', 'expenses', 'trips', 'reminders', 'recurring'];
   var busy = false;
+  var activeSyncPromise = null;
 
   function enabled() { try { return localStorage.getItem(ENABLED_KEY) === 'true'; } catch (_) { return false; } }
   function setEnabled(value) { localStorage.setItem(ENABLED_KEY, value ? 'true' : 'false'); }
@@ -299,7 +301,7 @@
     }
     return { uploaded: uploaded, downloaded: downloaded };
   }
-  async function runSync() {
+  async function runSyncInternal() {
     if (busy) throw new Error('Senkronizasyon zaten çalışıyor.');
     if (!enabled()) throw new Error('Önce bulut senkronizasyonunu etkinleştirin.');
     busy = true;
@@ -391,6 +393,20 @@
       return { backup: backup, uploaded: plan.upserts.length, downloaded: Object.keys(plan.merged).filter(function (k) { return !Object.prototype.hasOwnProperty.call(localMap, k); }).length, photos: photoStats };
     } finally { busy = false; }
   }
+  // Aynı anda manuel, açılış ve çıkış tetiklenirse tek aktarım yürütülür.
+  // Çıkış akışı devam eden aktarımın sonucunu bekler; ikinci bir eşitleme başlatmaz.
+  function runSync() {
+    if (activeSyncPromise) return activeSyncPromise;
+    var task = runSyncInternal();
+    activeSyncPromise = task;
+    task.then(function () {
+      if (activeSyncPromise === task) activeSyncPromise = null;
+    }, function () {
+      if (activeSyncPromise === task) activeSyncPromise = null;
+    });
+    return task;
+  }
+
   function lastSyncLabel() {
     try {
       var c = window.YakitAuth && window.YakitAuth.getSession;
@@ -423,8 +439,11 @@
     }
   }
   async function syncBeforeExit() {
-    if (!enabled() || busy) return { skipped: true };
-    return autoSync('exit');
+    if (!enabled()) return { skipped: true };
+    // Çıkış menüsünde devam eden bir aktarım varsa onun bitmesini bekle.
+    pageHideSyncStarted = true;
+    try { return await runSync(); }
+    catch (error) { pageHideSyncStarted = false; throw error; }
   }
   var pageHideSyncStarted = false;
   function bestEffortPageHideSync() {
@@ -437,9 +456,9 @@
     var isOn = enabled();
     return '<section class="rounded-xl border border-slate-200 p-3 space-y-3">' +
       '<div class="flex items-center justify-between gap-3"><div><div class="text-sm font-semibold text-slate-800">Bulut senkronizasyonu</div>' +
-      '<div class="text-xs text-slate-500 mt-1">' + (isOn ? 'Etkin · yalnızca siz başlattığınızda çalışır' : 'Kapalı · kayıtlar yalnızca bu cihazda') + '</div></div>' +
+      '<div class="text-xs text-slate-500 mt-1">' + (isOn ? 'Etkin · açılışta ve çıkışta otomatik' : 'Kapalı · kayıtlar yalnızca bu cihazda') + '</div></div>' +
       '<span class="text-[10px] font-semibold rounded-full px-2 py-1 ' + (isOn ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500') + '">' + (isOn ? 'ETKİN' : 'KAPALI') + '</span></div>' +
-      '<p class="text-xs leading-relaxed text-slate-500">Senkronizasyonu açtığınızda önce fotoğraflar dahil yerel güvenlik yedeği alınır. Kayıtlar kullanıcı hesabınıza özel alana aktarılır. Çakışma görülürse işlem durur; mevcut kayıtlar otomatik ezilmez.</p>' +
+      '<p class="text-xs leading-relaxed text-slate-500">Etkinleştirildiğinde uygulama açılırken ve uygulama içindeki çıkış işlemi sırasında otomatik eşitlenir. İsterseniz aşağıdaki düğmeyle elle de başlatabilirsiniz. Her aktarım öncesinde fotoğraflar dahil yerel güvenlik yedeği alınır; çakışmada mevcut kayıtlar otomatik ezilmez.</p>' +
       '<button type="button" id="oktanote-cloud-sync-toggle" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700">' + (isOn ? 'Senkronizasyonu kapat' : 'Bulut senkronizasyonunu etkinleştir') + '</button>' +
       (isOn ? '<button type="button" id="oktanote-cloud-sync-now" class="w-full rounded-xl bg-slate-800 px-3 py-2.5 text-sm font-semibold text-white">Şimdi senkronize et</button>' : '') +
       (isOn ? '<div id="oktanote-cloud-sync-last" class="text-[11px] text-slate-500 text-center">Son senkronizasyon bilgisi yükleniyor…</div>' : '') +
