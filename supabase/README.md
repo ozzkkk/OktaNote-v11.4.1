@@ -18,7 +18,7 @@ RLS policies scope table access to `auth.uid()`. Storage policies require the fi
 
 - Sync is **off by default**. Opening or signing into an account does not upload local data.
 - The user must open the account panel and explicitly enable cloud sync. Sync remains manually initiated; it does not run in the background.
-- Before each sync attempt, Oktanote creates a local safety backup including photos.
+- Before each sync attempt, Oktanote creates a local safety backup including photos. The backup payload is schema-validated and stored with a SHA-256 checksum; checksum is verified before restoring. Older local backups without checksums remain restorable after schema validation. A safety backup with a photo-read warning blocks sync and restore.
 - Records are reconciled by collection and record ID against a per-user, per-device baseline.
 - If both the device and cloud changed the same record differently, the operation stops before record writes and saves a per-account conflict snapshot on that device. The account panel displays both JSON versions; the user chooses the local or cloud copy for each conflict before retrying. Choices are tied to a fingerprint of the exact compared versions and are discarded if either side changes.
 - Records and photo files are scoped to the signed-in user. The browser uses only the publishable key and the authenticated session.
