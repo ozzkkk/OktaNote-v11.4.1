@@ -34,17 +34,16 @@ Deno.serve(async (req: Request) => {
 
     // Remove every object in this user's private storage folder, including orphaned uploads.
     const bucket = admin.storage.from("oktanote-private");
-    for (let offset = 0; ; offset += 1000) {
-      const listed = await bucket.list(userId, { limit: 1000, offset, sortBy: { column: "name", order: "asc" } });
+    for (;;) {
+      // Always fetch from offset zero because removing a page shifts the remaining rows.
+      const listed = await bucket.list(userId, { limit: 1000, offset: 0, sortBy: { column: "name", order: "asc" } });
       if (listed.error) throw listed.error;
       const entries = listed.data || [];
       if (!entries.length) break;
       const paths = entries.filter((entry) => entry.name && entry.id).map((entry) => userId + "/" + entry.name);
-      if (paths.length) {
-        const removed = await bucket.remove(paths);
-        if (removed.error) throw removed.error;
-      }
-      if (entries.length < 1000) break;
+      if (!paths.length) throw new Error("Kullanıcı fotoğraf klasöründeki bazı nesneler temizlenemedi.");
+      const removed = await bucket.remove(paths);
+      if (removed.error) throw removed.error;
     }
 
     // Explicitly delete account-owned rows before removing the Auth user.
