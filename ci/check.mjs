@@ -173,9 +173,15 @@ const settingsViewMarkup = (indexHtml.split('<section id="view-settings"')[1] ||
 const maintenanceViewMarkup = (indexHtml.split('<section id="view-maintenance"')[1] || '').split('</section>')[0];
 ok('legacy Settings and Maintenance arrows no longer open the drawer', !settingsViewMarkup.includes('toggleDrawer(true)') && !maintenanceViewMarkup.includes('toggleDrawer(true)'));
 ok('drawer records icon uses bundled glyph', /fa-list-ul w-5 text-center text-slate-500"><\/i>Kayıtlar/.test(indexHtml));
-ok('drawer data icon uses bundled glyph', /fa-table-cells-large w-5 text-center text-slate-500"><\/i><span>Veri/.test(indexHtml));
+ok('obsolete Data drawer menu is removed', !/<span>Veri<\/span>/.test(indexHtml));
 ok('drawer categories navigate to dedicated submenu screens', /openDrawerSubmenu\('settings'\)/.test(indexHtml) && /openDrawerSubmenu\('records'\)/.test(indexHtml) && /openDrawerSubmenu\('analysis'\)/.test(indexHtml));
-ok('account action closes drawer before opening account modal', /toggleDrawer\(false\); if \(window\.YakitAuth\)/.test(indexHtml));
+ok('submenu uses one shared back bar', /id="view-backbar"/.test(indexHtml) && !/id="drawer-submenu-title"[^>]*>Menü<\\/h2>/.test(indexHtml));
+ok('trip creation actions live in global add sheet', /GPS ile gezi başlat/.test(indexHtml) && !/\\+ Yeni Gezi/.test(indexHtml));
+ok('contact has home back navigation', /YakitContact\\.close\\(\\); switchView\\('home'\\)/.test(indexHtml));
+ok('Data settings category removed', !/group\\('Veri'/.test(settingsUi) && !/SETTINGS_GROUPS.*'Veri'/.test(settingsUi));
+ok('CSV tools grouped with backups', /title: 'CSV raporu indir'/.test(settingsUi) && /title: 'CSV içe aktar'/.test(settingsUi));
+ok('application about section renamed', /<span>Uygulama hakkında<\\/span>/.test(indexHtml) && /group\\('Uygulama hakkında'/.test(settingsUi));
+ok('account opens its own submenu page', /openDrawerSubmenu\('account'\)/.test(indexHtml) && /account: \{ title: 'Hesap'/.test(indexHtml));
 ok('vehicle management is a separate top-level drawer item', /<span>Araç Yönetimi<\/span>/.test(indexHtml) && !/Araç yönetimi<\/div>/.test(indexHtml));
 ok('other costs have a dedicated list view and analysis shortcut', /id="view-expenses"/.test(indexHtml) && /function renderExpensesList\(\)/.test(indexHtml) && /Diğer maliyet kayıtları/.test(indexHtml));
 ok('drawer shows current app version', /id="drawer-app-version"/.test(indexHtml) && /drawerVersion\.textContent = 'v' \+ S\.APP_VERSION/.test(settingsUi));
