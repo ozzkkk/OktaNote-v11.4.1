@@ -216,6 +216,10 @@ const validBackup = {
   settings: {},
   photos: {}
 };
+ok('local backup validates payload before storing', /validateBackup\(payload\)/.test(settings) && settings.indexOf('validateBackup(payload)') < settings.indexOf("objectStore('snapshots').put(rec)"));
+ok('local backup stores a SHA-256 integrity checksum', /async function backupChecksum\(payload\)/.test(settings) && /checksum: checksum/.test(settings));
+ok('local backup verifies checksum before restore', /actual !== rec\.checksum/.test(settings) && settings.indexOf('actual !== rec.checksum') < settings.indexOf('return rec.payload'));
+ok('restore refuses to proceed without a complete photo safety backup', /safety && safety\.warning/.test(settings) && /fotoğraflı güvenlik yedeği doğrulanamadı/.test(settings));
 ok('backup accepts valid current schema', validateBackup(validBackup) === null);
 ok('backup rejects invalid record collections', !!validateBackup({
   ...validBackup, state: { ...validBackup.state, refuels: {} }
