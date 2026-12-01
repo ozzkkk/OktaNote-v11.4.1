@@ -181,6 +181,8 @@
     ].join(''));
 
     html += group('Güncellemeler', [
+      row({ icon: 'rotate-left', iconBg: '#dbeafe', iconFg: '#2563eb', title: 'Güncellemeleri denetle',
+            desc: 'Uygulamanın yeni sürümünü kontrol et', action: 'pwa-check-updates', arrow: true })
     ].join(''));
 
     // Sürüm bilgisi: her seçenek ayrı bir satır; PWA ayrıntıları kendi alt menüsünde.
@@ -212,8 +214,6 @@
             '<p class="text-[11px] text-slate-400 leading-relaxed">Kayıtlarınız bu cihazda kalır. Çevrimdışıyken dolum, gider, gezi ve fotoğraflar çalışır; harita karoları, istasyon araması ve Google Haritalar internet ister.</p>' +
           '</div>'
         : '',
-      row({ icon: 'cloud-arrow-down', iconBg: '#dcfce7', iconFg: '#059669', title: 'Güncellemeleri denetle',
-            desc: 'Uygulamanın yeni sürümünü kontrol et', action: 'pwa-check-updates', arrow: true })
     ].join(''));
 
     host.innerHTML = html;
