@@ -411,6 +411,9 @@
   async function autoSync(reason) {
     if (!enabled() || busy) return { skipped: true };
     try {
+      // A device may keep the sync preference after sign-out; do not show an error
+      // or attempt account-scoped transfers until a user signs in again.
+      await getClientAndUser();
       var result = await runSync();
       if (window.showToast && reason === 'startup') window.showToast('Otomatik senkronizasyon tamamlandı.');
       return result;
