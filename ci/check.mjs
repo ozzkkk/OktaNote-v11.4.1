@@ -357,3 +357,9 @@ ok('active vehicle selection is validated against merged vehicles', syncSource.i
 ok('app-state merge writes its merged state to the dedicated collection', syncSource.includes("collection: 'app_state', record_id: '__app_state__', data: app.value"));
 
 process.exit(fail ? 1 : 0);
+
+
+// Resetting on multiple devices must create the same empty vehicle identity.
+const appHtml = readFileSync(join(root, 'index.html'), 'utf8');
+ok('reset uses stable shared empty vehicle ID', appHtml.includes("const emptyVehicleId = 'v-oktanote-empty-default'") && /activeVehicleId: emptyVehicleId/.test(appHtml) && /id: emptyVehicleId/.test(appHtml));
+ok('reset preserves cloud sync baselines for remote deletion propagation', appHtml.includes('Bulut senkronizasyon baseline') && appHtml.includes('eski bulut') && appHtml.includes('silinmesini diğer cihaza'));
