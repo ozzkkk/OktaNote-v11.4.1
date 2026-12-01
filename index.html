@@ -2570,6 +2570,8 @@
     }
 
     function openContactModal() {
+        // İletişim, diğer ana ekranlar gibi tek sayfa katmanı olarak açılır.
+        switchView('home');
         if (window.YakitContact) window.YakitContact.open();
     }
 
