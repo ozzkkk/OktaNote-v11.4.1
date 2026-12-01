@@ -576,32 +576,16 @@
         <i class="fa-solid fa-plus text-xl"></i>
     </button>
 
-    <!-- Kompakt Alt Navigasyon Çubuğu -->
-    <nav class="bg-slate-100/95 backdrop-blur border-t border-slate-200/80 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex justify-around items-center shrink-0 z-10">
-        <button onclick="switchView('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-800">
-            <div class="nav-pill bg-slate-200/90 px-3.5 py-0.5 rounded-full mb-0.5 transition">
-                <i class="fa-solid fa-house text-xs"></i>
-            </div>
+    <!-- Kişiselleştirilebilir Alt Navigasyon: Ana sayfa sabit + en fazla 4 kısayol -->
+    <nav id="bottom-navigation" class="bg-slate-100/95 backdrop-blur border-t border-slate-200/80 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex justify-around items-center shrink-0 z-10">
+        <button onclick="switchView('home')" id="nav-home" data-nav-view="home" class="nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-800">
+            <div class="nav-pill bg-slate-200/90 px-3.5 py-0.5 rounded-full mb-0.5 transition"><i class="fa-solid fa-house text-xs"></i></div>
             <span class="text-[10px] font-bold whitespace-nowrap">Ana sayfa</span>
         </button>
-        <button onclick="switchView('timeline')" id="nav-timeline" class="nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-500">
-            <div class="nav-pill px-3.5 py-0.5 rounded-full mb-0.5 transition">
-                <i class="fa-solid fa-chart-line text-xs"></i>
-            </div>
-            <span class="text-[10px] font-medium whitespace-nowrap">Zaman çizelgesi</span>
-        </button>
-        <button onclick="switchView('calculator')" id="nav-calculator" class="nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-500">
-            <div class="nav-pill px-3.5 py-0.5 rounded-full mb-0.5 transition">
-                <i class="fa-solid fa-turkish-lira-sign text-xs"></i>
-            </div>
-            <span class="text-[10px] font-medium whitespace-nowrap">Hesap Makinesi</span>
-        </button>
-        <button onclick="switchView('stats')" id="nav-stats" class="nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-500">
-            <div class="nav-pill px-3.5 py-0.5 rounded-full mb-0.5 transition">
-                <i class="fa-solid fa-chart-pie text-xs"></i>
-            </div>
-            <span class="text-[10px] font-medium whitespace-nowrap">İstatistikler</span>
-        </button>
+        <button onclick="switchView('timeline')" id="nav-slot-1" data-nav-view="timeline" class="nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-500"><div class="nav-pill px-3.5 py-0.5 rounded-full mb-0.5 transition"><i class="fa-solid fa-gas-pump text-xs"></i></div><span class="text-[10px] font-medium whitespace-nowrap">Dolumlar</span></button>
+        <button onclick="switchView('calculator')" id="nav-slot-2" data-nav-view="calculator" class="nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-500"><div class="nav-pill px-3.5 py-0.5 rounded-full mb-0.5 transition"><i class="fa-solid fa-turkish-lira-sign text-xs"></i></div><span class="text-[10px] font-medium whitespace-nowrap">Hesap Makinesi</span></button>
+        <button onclick="switchView('stats')" id="nav-slot-3" data-nav-view="stats" class="nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-500"><div class="nav-pill px-3.5 py-0.5 rounded-full mb-0.5 transition"><i class="fa-solid fa-chart-pie text-xs"></i></div><span class="text-[10px] font-medium whitespace-nowrap">İstatistikler</span></button>
+        <button onclick="switchView('trips')" id="nav-slot-4" data-nav-view="trips" class="nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-500"><div class="nav-pill px-3.5 py-0.5 rounded-full mb-0.5 transition"><i class="fa-solid fa-route text-xs"></i></div><span class="text-[10px] font-medium whitespace-nowrap">Gezi Kayıtları</span></button>
     </nav>
 
     <!-- SOL YAN MENÜ (DRAWER) -->
@@ -662,7 +646,7 @@
                 </div>
             </div>
             <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Uygulama hakkında'); toggleDrawer(false)" class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
-                <i class="fa-solid fa-circle-info w-5 text-center text-slate-500"></i><span>Uygulama hakkında</span>
+                <i class="fa-solid fa-circle-info w-5 text-center text-slate-500"></i><span>Sürüm bilgisi</span>
             </button>
             <button onclick="openContactModal(); toggleDrawer(false)" class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
                 <i class="fa-solid fa-envelope w-5 text-center text-slate-500"></i><span>İletişim</span>
@@ -2136,7 +2120,7 @@
             if (pill) pill.classList.remove('bg-slate-200/90');
         });
 
-        const activeBtn = document.getElementById('nav-' + viewName);
+        const activeBtn = document.querySelector('[data-nav-view="' + viewName + '"]');
         if (activeBtn) {
             activeBtn.classList.remove('text-slate-500');
             activeBtn.classList.add('text-slate-800');
@@ -2157,6 +2141,35 @@
         if (viewName === 'settings' && window.YakitSettingsUI) window.YakitSettingsUI.render();
         if (viewName === 'maintenance' && window.YakitMaintenance) window.YakitMaintenance.renderView();
     }
+
+    function renderBottomNav() {
+        const S = window.YakitSettings;
+        const saved = S && S.get ? S.get().navItems : null;
+        const selected = Array.isArray(saved) ? saved.slice(0, 4) : ['timeline','calculator','stats','trips'];
+        const defs = {
+            timeline: ['Dolumlar','gas-pump'],
+            calculator: ['Hesap Makinesi','turkish-lira-sign'],
+            stats: ['İstatistikler','chart-pie'],
+            trips: ['Gezi Kayıtları','route'],
+            reports: ['Raporlar','file-lines'],
+            expenses: ['Maliyetler','coins'],
+            vehicles: ['Araçlar','car-side']
+        };
+        selected.forEach((view, index) => {
+            const btn = document.getElementById('nav-slot-' + (index + 1));
+            const def = defs[view];
+            if (!btn || !def) return;
+            btn.dataset.navView = view;
+            btn.setAttribute('onclick', "switchView('" + view + "')");
+            btn.innerHTML = '<div class="nav-pill px-3.5 py-0.5 rounded-full mb-0.5 transition"><i class="fa-solid fa-' + def[1] + ' text-xs"></i></div><span class="text-[10px] font-medium whitespace-nowrap">' + def[0] + '</span>';
+            btn.classList.remove('hidden');
+        });
+        for (let index = selected.length; index < 4; index++) {
+            const btn = document.getElementById('nav-slot-' + (index + 1));
+            if (btn) btn.classList.add('hidden');
+        }
+    }
+    window.renderBottomNav = renderBottomNav;
 
     const drawerSubmenus = {
         account: { title: 'Hesap', items: [
