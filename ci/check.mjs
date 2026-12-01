@@ -175,7 +175,7 @@ ok('cloud sync checks for local edits during transfer', /latestLocalMap/.test(sy
 ok('cloud sync uses optimistic revision checks for updates', /eq\('revision', remoteState\.revisions\[key\]\)/.test(syncSource) && /updated\.data\.length !== 1/.test(syncSource));
 ok('cloud sync uses revision checks for deletes', /eq\('revision', remoteState\.revisions\[deleteKey\]\)/.test(syncSource));
 ok('cloud photos are SHA-256 checked before reuse', /async function sha256\(blob\)/.test(syncSource) && /remoteHash !== localHash/.test(syncSource));
-ok('photo deletion API removes a local IndexedDB photo', /deletePhoto: async \(id\) => \{ await idbDeletePhotos\(\[String\(id\)\]\)/.test(indexHtml));
+ok('photo deletion API removes a local IndexedDB photo', /deletePhoto: async \(id\) => \{ await idbDeletePhotos\(\[String\(id\)\]\)/.test(accountIndexSource));
 ok('photo sync stores a per-account photo baseline', /PHOTO_BASELINE_PREFIX/.test(syncSource) && /writePhotoBaseline\(user\.id, photoStats\.photoIds\)/.test(syncSource));
 ok('photo sync tombstones locally deleted cloud photos only after a prior baseline', /if \(previousIds\)/.test(syncSource) && /update\(\{ deleted_at: new Date\(\)\.toISOString\(\) \}\)/.test(syncSource));
 ok('photo sync never downloads tombstoned photos', /if \(item\.deleted_at \|\| localIds\.has\(remoteId\)\) continue/.test(syncSource));
