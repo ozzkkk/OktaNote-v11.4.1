@@ -8,6 +8,7 @@
 
   var ENABLED_KEY = 'oktanote-cloud-sync-enabled-v1';
   var BASELINE_PREFIX = 'oktanote-cloud-sync-baseline-v1:';
+  var PHOTO_BASELINE_PREFIX = 'oktanote-cloud-sync-photo-baseline-v1:';
   var CONFLICT_PREFIX = 'oktanote-cloud-sync-conflicts-v1:';
   var LAST_SYNC_PREFIX = 'oktanote-cloud-sync-last-success-v1:';
   var BUCKET = 'oktanote-private';
@@ -70,6 +71,22 @@
   function writeBaseline(uid, value) {
     try { localStorage.setItem(baselineKey(uid), JSON.stringify(value)); }
     catch (_) { throw new Error('Senkronizasyon tamamlandı ancak cihaz geçmişi kaydedilemedi. Yeniden senkronize etmeden önce destek alın.'); }
+  }
+  function photoBaselineKey(uid) { return PHOTO_BASELINE_PREFIX + uid; }
+  function readPhotoBaseline(uid) {
+    try {
+      var raw = localStorage.getItem(photoBaselineKey(uid));
+      if (!raw) return null;
+      var ids = JSON.parse(raw);
+      if (!Array.isArray(ids) || ids.some(function (id) { return typeof id !== 'string'; })) {
+        throw new Error('invalid photo baseline');
+      }
+      return ids;
+    } catch (_) { throw new Error('Fotoğraf senkronizasyon geçmişi okunamadı; fotoğraflar değiştirilmedi.'); }
+  }
+  function writePhotoBaseline(uid, ids) {
+    try { localStorage.setItem(photoBaselineKey(uid), JSON.stringify(Array.from(new Set(ids || [])).sort())); }
+    catch (_) { throw new Error('Fotoğraf senkronizasyon geçmişi kaydedilemedi; tekrar senkronize etmeden önce depolama alanını kontrol edin.'); }
   }
   function stateToMap(state) {
     var map = {};
@@ -236,16 +253,53 @@
     });
   }
   async function syncPhotos(client, user, localPhotos) {
-    var remote = await client.from('user_photos').select('photo_id,storage_path,mime_type,metadata').eq('user_id', user.id);
+    var remote = await client.from('user_photos')
+      .select('photo_id,storage_path,mime_type,metadata,deleted_at').eq('user_id', user.id);
     if (remote.error) throw remote.error;
     var remoteById = {};
     (remote.data || []).forEach(function (item) { remoteById[String(item.photo_id)] = item; });
+    var previousIds = readPhotoBaseline(user.id);
+    var localById = {};
+    (localPhotos || []).forEach(function (photo) { localById[String(photo.id)] = photo; });
+
+    // Only IDs known to have synced before can be interpreted as intentional local deletions.
+    // A first-time device has no baseline, so its empty photo store never deletes cloud photos.
+    if (previousIds) {
+      for (var b = 0; b < previousIds.length; b++) {
+        var missingId = previousIds[b], missingRemote = remoteById[missingId];
+        if (!localById[missingId] && missingRemote && !missingRemote.deleted_at) {
+          var tombstone = await client.from('user_photos')
+            .update({ deleted_at: new Date().toISOString() })
+            .eq('user_id', user.id).eq('photo_id', missingId).is('deleted_at', null);
+          if (tombstone.error) throw tombstone.error;
+          missingRemote.deleted_at = new Date().toISOString();
+        }
+      }
+    }
+
     var localIds = new Set(), uploaded = 0, downloaded = 0;
-    for (var i = 0; i < localPhotos.length; i++) {
-      var photo = localPhotos[i], id = String(photo.id), path = user.id + '/' + id;
+    // A cloud tombstone is authoritative on every device, including a device that
+    // still has the photo locally. Keep the metadata row so the ID cannot be re-uploaded.
+    for (var r = 0; r < (remote.data || []).length; r++) {
+      var deletedItem = remote.data[r], deletedId = String(deletedItem.photo_id);
+      if (deletedItem.deleted_at && localById[deletedId]) {
+        if (!window.YakitApp.deletePhoto) throw new Error('Bu uygulama sürümü fotoğraf silme eşitlemesini desteklemiyor.');
+        await window.YakitApp.deletePhoto(deletedId);
+        delete localById[deletedId];
+      }
+    }
+
+    var activeLocal = Object.keys(localById).map(function (id) { return localById[id]; });
+    for (var i = 0; i < activeLocal.length; i++) {
+      var photo = activeLocal[i], id = String(photo.id), path = user.id + '/' + id;
+      var existing = remoteById[id];
+      if (existing && existing.deleted_at) {
+        if (window.YakitApp.deletePhoto) await window.YakitApp.deletePhoto(id);
+        delete localById[id];
+        continue;
+      }
       localIds.add(id);
       var localHash = await sha256(photo.blob);
-      var existing = remoteById[id];
       if (existing) {
         var remoteHash = existing.metadata && existing.metadata.sha256;
         if (!remoteHash) {
@@ -267,7 +321,6 @@
         upsert: false, contentType: photo.blob.type || 'image/jpeg'
       });
       if (upload.error) {
-        // Önceki yarım kalmış aktarımda nesne yüklenmiş, metadata yazılamamış olabilir.
         var orphan = await client.storage.from(BUCKET).download(path);
         if (orphan.error) throw upload.error;
         if (await sha256(orphan.data) !== localHash) {
@@ -280,15 +333,16 @@
         metadata: { sha256: localHash }
       });
       if (meta.error) {
-        // Metadata daha önce başka bir cihaz tarafından eklenmişse güvenli biçimde tekrar oku.
-        var check = await client.from('user_photos').select('metadata,storage_path').eq('user_id', user.id).eq('photo_id', id).maybeSingle();
-        if (check.error || !check.data || !(check.data.metadata && check.data.metadata.sha256 === localHash)) throw meta.error;
+        var check = await client.from('user_photos').select('metadata,storage_path,deleted_at')
+          .eq('user_id', user.id).eq('photo_id', id).maybeSingle();
+        if (check.error || !check.data || check.data.deleted_at ||
+            !(check.data.metadata && check.data.metadata.sha256 === localHash)) throw meta.error;
       }
       uploaded++;
     }
     for (var j = 0; j < (remote.data || []).length; j++) {
       var item = remote.data[j], remoteId = String(item.photo_id);
-      if (localIds.has(remoteId)) continue;
+      if (item.deleted_at || localIds.has(remoteId)) continue;
       var file = await client.storage.from(BUCKET).download(item.storage_path);
       if (file.error) throw file.error;
       var expectedHash = item.metadata && item.metadata.sha256;
@@ -299,7 +353,7 @@
       localIds.add(remoteId);
       downloaded++;
     }
-    return { uploaded: uploaded, downloaded: downloaded };
+    return { uploaded: uploaded, downloaded: downloaded, photoIds: Array.from(localIds) };
   }
   async function runSyncInternal() {
     if (busy) throw new Error('Senkronizasyon zaten çalışıyor.');
@@ -388,6 +442,7 @@
       }
       var finalMap = stateToMap(window.YakitApp.getState());
       writeBaseline(user.id, finalMap);
+      writePhotoBaseline(user.id, photoStats.photoIds);
       try { localStorage.setItem(LAST_SYNC_PREFIX + user.id, new Date().toISOString()); } catch (_) {}
       try { localStorage.removeItem(conflictKey(user.id)); } catch (_) {}
       return { backup: backup, uploaded: plan.upserts.length, downloaded: Object.keys(plan.merged).filter(function (k) { return !Object.prototype.hasOwnProperty.call(localMap, k); }).length, photos: photoStats };
