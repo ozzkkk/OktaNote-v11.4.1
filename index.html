@@ -2549,6 +2549,12 @@
             const viewer = document.getElementById('refuel-photo-viewer');
             const image = document.getElementById('refuel-photo-viewer-image');
             if (!viewer || !image) return;
+            // Görüntüleyiciyi #app/modal stacking context'inden çıkar.
+            // Böylece dolum penceresinin veya uygulama kabuğunun arkasında kalmaz.
+            if (viewer.parentElement !== document.body) document.body.appendChild(viewer);
+            viewer.style.position = 'fixed';
+            viewer.style.inset = '0';
+            viewer.style.zIndex = '2147483647';
             image.src = url;
             viewer.classList.remove('hidden');
             viewer.setAttribute('aria-hidden', 'false');
