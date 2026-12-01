@@ -11,6 +11,7 @@
     deferredPrompt: null,
     refreshing: false,
     dismissedOffline: false,
+    updatePromptDismissed: false,
     installed: window.matchMedia && window.matchMedia('(display-mode: standalone)').matches
   };
 
@@ -128,6 +129,40 @@
     }
   }
 
+  function updatePromptSuppressed() {
+    try { return Number(localStorage.getItem('oktanoteUpdateLaterUntil') || 0) > Date.now(); } catch (e) { return false; }
+  }
+  function closeUpdatePrompt() {
+    const el = $('update-available-modal');
+    if (el) el.classList.add('hidden');
+  }
+  function showUpdatePrompt() {
+    if (!state.waitingWorker || state.updatePromptDismissed || updatePromptSuppressed()) return;
+    let el = $('update-available-modal');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'update-available-modal';
+      el.className = 'hidden fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4';
+      el.innerHTML = '<div class="w-full max-w-sm rounded-2xl bg-white shadow-2xl p-5 space-y-3" role="dialog" aria-modal="true" aria-labelledby="update-available-title">' +
+        '<div class="flex items-center gap-3"><span class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-arrow-down"></i></span><div><h2 id="update-available-title" class="font-bold text-slate-800">Yeni güncelleme mevcut</h2><p class="text-[11px] text-slate-400">Oktanote için yeni sürüm hazır.</p></div></div>' +
+        '<p class="text-sm text-slate-600">Güncellemeyi şimdi yükleyebilir veya daha sonra uygulayabilirsiniz. Yerel kayıtlarınız korunur.</p>' +
+        '<div class="grid grid-cols-1 gap-2"><button type="button" id="update-now-btn" class="w-full rounded-xl bg-slate-800 text-white py-3 text-sm font-bold">Güncelle</button>' +
+        '<button type="button" id="update-later-btn" class="w-full rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-700">Daha sonra</button>' +
+        '<button type="button" id="update-cancel-btn" class="w-full py-2 text-sm font-semibold text-slate-400">İptal</button></div></div>';
+      appShell().appendChild(el);
+      $('update-now-btn').addEventListener('click', applyUpdate);
+      $('update-later-btn').addEventListener('click', function () {
+        try { localStorage.setItem('oktanoteUpdateLaterUntil', String(Date.now() + 24 * 60 * 60 * 1000)); } catch (e) {}
+        closeUpdatePrompt();
+      });
+      $('update-cancel-btn').addEventListener('click', function () {
+        state.updatePromptDismissed = true;
+        closeUpdatePrompt();
+      });
+    }
+    el.classList.remove('hidden');
+  }
+
   function trackInstalling(worker) {
     if (!worker) return;
     worker.addEventListener('statechange', () => {
@@ -135,6 +170,7 @@
         if (navigator.serviceWorker && navigator.serviceWorker.controller) {
           state.waitingWorker = worker;
           refreshStatus();
+          showUpdatePrompt();
         } else {
           toast('Çevrimdışı kullanım hazır ✓');
           refreshStatus();
@@ -154,6 +190,7 @@
       state.registration = reg;
       if (reg.waiting && navigator.serviceWorker.controller) {
         state.waitingWorker = reg.waiting;
+        showUpdatePrompt();
       }
       trackInstalling(reg.installing);
       reg.addEventListener('updatefound', () => trackInstalling(reg.installing));
@@ -163,6 +200,11 @@
         window.location.reload();
       });
       refreshStatus();
+      // Her açılışta sessiz güncelleme denetimi; yeni sürüm hazırsa kullanıcıya sor.
+      if (navigator.serviceWorker.controller) {
+        try { await reg.update(); } catch (e) { console.warn('Otomatik güncelleme denetimi başarısız:', e); }
+        if (reg.waiting) { state.waitingWorker = reg.waiting; showUpdatePrompt(); }
+      }
     } catch (err) {
       console.warn('Service worker kaydedilemedi:', err);
       const swStatus = $('pwa-sw-status');
@@ -183,6 +225,7 @@
   }
 
   function applyUpdate() {
+    closeUpdatePrompt();
     if (state.waitingWorker) {
       state.waitingWorker.postMessage({ type: 'SKIP_WAITING' });
     } else if (state.registration) {
@@ -294,5 +337,5 @@
     setTimeout(refreshOcrStatus, 1200);
   });
 
-  window.YakitPWA = { state, registerSW, checkForUpdates, applyUpdate, promptInstall, refreshStatus, refreshOcrStatus, precacheOcr };
+  window.YakitPWA = { state, registerSW, checkForUpdates, applyUpdate, promptInstall, refreshStatus, refreshOcrStatus, precacheOcr, showUpdatePrompt };
 })();
