@@ -131,6 +131,27 @@
         .sheet-panel {
             transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
+        /* Dolum penceresinin içeriği flex alanında küçülüp dikey kayabilsin. */
+        #refuel-modal > .flex-1.overflow-y-auto {
+            min-height: 0;
+            overscroll-behavior-y: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+        @media (min-width: 640px) {
+            #refuel-modal > .flex-1.overflow-y-auto.no-scrollbar {
+                scrollbar-width: thin;
+                scrollbar-color: #94a3b8 transparent;
+            }
+            #refuel-modal > .flex-1.overflow-y-auto.no-scrollbar::-webkit-scrollbar {
+                display: block;
+                width: 8px;
+            }
+            #refuel-modal > .flex-1.overflow-y-auto.no-scrollbar::-webkit-scrollbar-thumb {
+                background: #94a3b8;
+                border-radius: 8px;
+            }
+        }
+
     </style>
 </head>
 <body>
