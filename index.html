@@ -906,6 +906,18 @@
         </div>
     </div>
 
+    <!-- Yakıt fotoğrafı büyütülmüş görüntüleyici -->
+    <div id="refuel-photo-viewer" class="hidden fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4"
+         role="dialog" aria-modal="true" aria-label="Fotoğraf görüntüleyici" aria-hidden="true"
+         onclick="closeRefuelPhotoViewer(event)">
+        <button id="refuel-photo-viewer-close" type="button" aria-label="Kapat"
+                onclick="closeRefuelPhotoViewer(event)"
+                class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 text-white text-2xl flex items-center justify-center z-10">×</button>
+        <img id="refuel-photo-viewer-image" alt="Büyütülmüş yakıt fotoğrafı"
+             class="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
+             onclick="event.stopPropagation()">
+    </div>
+
     <!-- İSTASYON SEÇİCİ MODALI (v4: Leaflet + OpenStreetMap + Photon) -->
     <div id="station-modal" class="hidden absolute inset-0 bg-slate-50 z-50 flex flex-col">
         <div class="bg-white px-4 py-3 flex items-center justify-between border-b border-slate-100 shrink-0">
@@ -2516,16 +2528,46 @@
         container.innerHTML = refs.map((ref, idx) => {
             const url = urls[idx];
             const inner = url
-                ? `<img src="${escapeHtml(url)}" class="w-full h-full object-cover" alt="Fiş">`
+                ? `<button type="button" onclick="openRefuelPhoto(${idx})" aria-label="Fotoğrafı büyüt" class="block w-full h-full cursor-zoom-in"><img src="${escapeHtml(url)}" class="w-full h-full object-cover" alt="Fiş"></button>`
                 : '<div class="w-full h-full bg-slate-100 flex items-center justify-center text-slate-400 text-lg" title="Fotoğraf bulunamadı"><i class="fa-solid fa-image"></i></div>';
             return `
             <div class="relative w-16 h-16 rounded-xl overflow-hidden border border-slate-200 shrink-0">
                 ${inner}
-                <button type="button" onclick="removeRefuelPhoto(${idx})" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-slate-900/70 text-white text-[10px] flex items-center justify-center">
+                <button type="button" onclick="removeRefuelPhoto(${idx})" aria-label="Fotoğrafı kaldır" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-slate-900/70 text-white text-[10px] flex items-center justify-center z-10">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>`;
         }).join('');
+    }
+
+    async function openRefuelPhoto(idx) {
+        const ref = currentRefuelPhotos[idx];
+        if (!ref) return;
+        try {
+            const url = await resolvePhotoUrl(ref);
+            if (!url) { showToast('Fotoğraf açılamadı'); return; }
+            const viewer = document.getElementById('refuel-photo-viewer');
+            const image = document.getElementById('refuel-photo-viewer-image');
+            if (!viewer || !image) return;
+            image.src = url;
+            viewer.classList.remove('hidden');
+            viewer.setAttribute('aria-hidden', 'false');
+        } catch (e) {
+            console.error('Fotoğraf görüntülenemedi:', e);
+            showToast('Fotoğraf görüntülenemedi');
+        }
+    }
+
+    function closeRefuelPhotoViewer(event) {
+        if (event && event.target && event.target.id !== 'refuel-photo-viewer' &&
+            event.target.id !== 'refuel-photo-viewer-close') return;
+        const viewer = document.getElementById('refuel-photo-viewer');
+        const image = document.getElementById('refuel-photo-viewer-image');
+        if (image) image.removeAttribute('src');
+        if (viewer) {
+            viewer.classList.add('hidden');
+            viewer.setAttribute('aria-hidden', 'true');
+        }
     }
 
     function removeRefuelPhoto(idx) {
