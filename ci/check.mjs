@@ -180,7 +180,7 @@ ok('trip creation actions live in global add sheet', indexHtml.includes('GPS ile
 ok('contact has home back navigation', indexHtml.includes("YakitContact.close(); switchView('home')"));
 ok('Data settings category removed', !settingsUi.includes("group('Veri'") && !settingsUi.includes("'Veri',"));
 ok('CSV tools grouped with backups', /title: 'CSV raporu indir'/.test(settingsUi) && /title: 'CSV içe aktar'/.test(settingsUi));
-ok('application about section renamed', indexHtml.includes('<span>Uygulama hakkında</span>') && settingsUi.includes("group('Uygulama hakkında'"));
+ok('version information drawer item opens the about group', indexHtml.includes('<span>Sürüm bilgisi</span>') && /openGroup\\('Uygulama hakkında'\\)/.test(indexHtml) && settingsUi.includes("group('Uygulama hakkında'"));
 ok('App About drawer item opens the matching settings group', /openGroup\\('Uygulama hakkında'\\)/.test(indexHtml));
 ok('account opens the account screen directly', /onclick="toggleDrawer\(false\); if\(window\.YakitAuth\) window\.YakitAuth\.open\(\)"/.test(indexHtml));
 const authSource = readFileSync(join(root, 'auth.js'), 'utf8');
@@ -190,11 +190,18 @@ ok('other costs have a dedicated list view and analysis shortcut', /id="view-exp
 ok('drawer shows current app version', /id="drawer-app-version"/.test(indexHtml) && /drawerVersion\.textContent = 'v' \+ S\.APP_VERSION/.test(settingsUi));
 ok('PWA controls moved to Info settings', /Çevrimdışı kullanım ve PWA/.test(settingsUi) && !/id="pwa-check-btn"/.test(indexHtml));
 ok('PWA buttons use delegated events', /document\.addEventListener\('click', \(event\) =>/.test(pwaJs) && /target\.id === 'pwa-check-btn'/.test(pwaJs));
-ok('PWA and update check are separate Info menu rows', /title: 'Çevrimdışı kullanım ve PWA'/.test(settingsUi) && /title: 'Güncellemeleri denetle'/.test(settingsUi));
+ok('update check is its own Settings group after OCR', /var SETTINGS_GROUPS = \\[.*'Fiş okuma \\(OCR\\)', 'Güncellemeler'/.test(settingsUi) && /group\\('Güncellemeler'/.test(settingsUi) && /title: 'Güncellemeleri denetle'/.test(settingsUi));
 ok('PWA detail panel is nested and collapsed by default', /var pwaSettingsExpanded = false/.test(settingsUi) && /pwaSettingsExpanded\s*\?/.test(settingsUi));
 ok('settings rows dispatch their declared actions', /data-action="' \+ esc\(opts\.action\)/.test(settingsUi));
 ok('update row invokes PWA update check', /case 'pwa-check-updates':[\s\S]*?YakitPWA\.checkForUpdates/.test(settingsUi));
 ok('PWA controls remain delegated', /target\.id === 'pwa-install-btn'/.test(pwaJs) && /target\.id === 'ocr-precache-btn'/.test(pwaJs));
+
+ok('bottom navigation keeps Home plus four configurable slots', /id="nav-home"/.test(indexHtml) && ['nav-slot-1','nav-slot-2','nav-slot-3','nav-slot-4'].every(id => indexHtml.includes('id="' + id + '"')));
+ok('bottom navigation preferences are persisted and limited to four items', /navItems: \\['timeline', 'calculator', 'stats', 'trips'\\]/.test(settingsSource) && /slice\\(0, 4\\)/.test(settingsSource));
+ok('settings include bottom navigation editor', /title: 'Alt menüyü düzenle'/.test(settingsUi) && /case 'nav-items':/.test(settingsUi));
+ok('home header shows clock and selected-city weather', /function updateHomeClockBadge/.test(indexHtml) && /updateHomeClockBadge\\(res\\)/.test(indexHtml));
+ok('startup update prompt offers update, cancel and later', /Yeni güncelleme mevcut/.test(pwaJs) && /Güncelle/.test(pwaJs) && /İptal/.test(pwaJs) && /Daha sonra/.test(pwaJs));
+ok('automatic update check runs after service worker registration', /await reg\\.update\\(\\)/.test(pwaJs) && /navigator\\.serviceWorker\\.controller/.test(pwaJs));
 ok('OCR cache preserved', /OCR_VERSION = '6\.0\.0'/.test(sw));
 
 const shellBlock = (sw.match(/const APP_SHELL = \[([\s\S]*?)\];/) || [])[1] || '';
