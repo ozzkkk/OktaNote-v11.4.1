@@ -212,7 +212,7 @@
             '<p class="text-[11px] text-slate-400 leading-relaxed">Kayıtlarınız bu cihazda kalır. Çevrimdışıyken dolum, gider, gezi ve fotoğraflar çalışır; harita karoları, istasyon araması ve Google Haritalar internet ister.</p>' +
           '</div>'
         : '',
-      row({ icon: 'arrows-rotate', iconBg: '#dcfce7', iconFg: '#059669', title: 'Güncellemeleri denetle',
+      row({ icon: 'cloud-arrow-down', iconBg: '#dcfce7', iconFg: '#059669', title: 'Güncellemeleri denetle',
             desc: 'Uygulamanın yeni sürümünü kontrol et', action: 'pwa-check-updates', arrow: true })
     ].join(''));
 
