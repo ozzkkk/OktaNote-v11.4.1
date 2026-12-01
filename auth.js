@@ -96,7 +96,7 @@
   function renderDeleteAccountConfirm() {
     var body = '<div class="space-y-4">' +
       '<div class="rounded-xl border border-rose-200 bg-rose-50 p-3"><div class="font-bold text-rose-800 text-sm">Bu işlem geri alınamaz</div>' +
-      '<p class="mt-1 text-xs leading-relaxed text-rose-700">Hesabınız silindiğinde Supabase bulutundaki tüm Oktanote kayıtlarınız ve fotoğraflarınız da kalıcı olarak silinir. Bu cihazdaki yerel kayıtlarınız silinmez.</p></div>' +
+      '<p class="mt-1 text-xs leading-relaxed text-rose-700">Hesabınızı silmek istediğinize emin misiniz? Supabase bulutundaki tüm Oktanote kayıtlarınız ve fotoğraflarınız kalıcı olarak silinir. Bu cihazdaki yerel kayıtlarınız silinmez.</p></div>' +
       '<label class="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-xs text-slate-700"><input id="oktanote-delete-cloud-confirm" type="checkbox" class="mt-0.5 h-4 w-4 accent-rose-600"><span>Buluttaki tüm verilerimin ve fotoğraflarımın da silineceğini anladım ve onaylıyorum.</span></label>' +
       '<div class="grid grid-cols-2 gap-2"><button type="button" id="oktanote-delete-account-cancel" class="rounded-xl border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700">İptal</button>' +
       '<button type="button" id="oktanote-delete-account-confirm" disabled class="rounded-xl bg-rose-600 px-3 py-3 text-sm font-bold text-white opacity-40">Hesabı sil</button></div>' +
@@ -156,7 +156,7 @@
           '<div class="text-sm font-semibold text-emerald-800">Oturum açık</div>' +
           '<div class="mt-1 text-xs text-emerald-700 break-all">' + esc(session.user.email || 'E-posta bilgisi yok') + '</div>' +
         '</div>' +
-        '<p class="text-xs text-slate-500">Yerel kayıtlarınız bu cihazda korunuyor. Bulut senkronizasyonu ayrıca ve yalnızca sizin onayınızla çalışır.</p>' +
+        '<p class="text-xs text-slate-500">Yerel kayıtlarınız bu cihazda korunur. Bulut senkronizasyonu yalnızca etkinleştirdiğinizde çalışır; etkinleştirildiğinde uygulama açılışında ve çıkışında otomatik eşitlenir.</p>' +
         (window.YakitSync ? window.YakitSync.renderPanel() : '') +
         '<button type="button" id="oktanote-auth-signout" class="w-full rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600"><i class="fa-solid fa-right-from-bracket mr-2"></i>Oturumu kapat</button>' +
         '<button type="button" id="oktanote-auth-delete-account" class="w-full rounded-xl border border-rose-200 px-4 py-3 text-sm font-semibold text-rose-700"><i class="fa-solid fa-user-xmark mr-2"></i>Hesabı sil</button>' +
