@@ -24,7 +24,21 @@
   function readBaseline(uid) {
     try {
       var raw = localStorage.getItem(baselineKey(uid));
-      return raw ? JSON.parse(raw) : null;
+      if (!raw) return null;
+      var baseline = JSON.parse(raw);
+      // Migrate the previous app-state key without losing its data.
+      if (baseline && Object.prototype.hasOwnProperty.call(baseline, 'budgets/__app_state__')) {
+        var legacy = baseline['budgets/__app_state__'];
+        if (legacy && typeof legacy === 'object' &&
+            (Object.prototype.hasOwnProperty.call(legacy, 'budgets') ||
+             Object.prototype.hasOwnProperty.call(legacy, 'activeVehicleId'))) {
+          if (!Object.prototype.hasOwnProperty.call(baseline, 'app_state/__app_state__')) {
+            baseline['app_state/__app_state__'] = legacy;
+          }
+          delete baseline['budgets/__app_state__'];
+        }
+      }
+      return baseline;
     } catch (_) { throw new Error('Bu cihazdaki senkronizasyon geçmişi okunamadı. Yerel veriler korunuyor.'); }
   }
   function writeBaseline(uid, value) {
@@ -38,7 +52,8 @@
         if (record && record.id != null) map[collection + '/' + String(record.id)] = record;
       });
     });
-    map['budgets/__app_state__'] = {
+    // App-level state lives separately from actual budget records.
+    map['app_state/__app_state__'] = {
       budgets: state.budgets && typeof state.budgets === 'object' ? state.budgets : {},
       activeVehicleId: state.activeVehicleId || null
     };
@@ -50,7 +65,7 @@
       next[collection] = Object.keys(map).filter(function (key) { return key.indexOf(collection + '/') === 0; })
         .map(function (key) { return map[key]; });
     });
-    var app = map['budgets/__app_state__'];
+    var app = map['app_state/__app_state__'] || map['budgets/__app_state__'];
     next.budgets = app && app.budgets && typeof app.budgets === 'object' ? app.budgets : {};
     if (app && app.activeVehicleId) next.activeVehicleId = app.activeVehicleId;
     if (!next.vehicles.some(function (v) { return v.id === next.activeVehicleId; })) {
@@ -59,13 +74,23 @@
     return next;
   }
   function remoteToMap(rows) {
-    var map = {}, revisions = {};
+    var map = {}, revisions = {}, physical = {};
     (rows || []).forEach(function (row) {
-      var key = row.collection + '/' + row.record_id;
+      var physicalKey = row.collection + '/' + row.record_id;
+      var isLegacyAppState = row.collection === 'budgets' &&
+        row.record_id === '__app_state__' && row.data &&
+        typeof row.data === 'object' &&
+        (Object.prototype.hasOwnProperty.call(row.data, 'budgets') ||
+         Object.prototype.hasOwnProperty.call(row.data, 'activeVehicleId'));
+      var key = isLegacyAppState ? 'app_state/__app_state__' : physicalKey;
+      if (Object.prototype.hasOwnProperty.call(map, key)) {
+        throw new Error('Bulutta aynı mantıksal kimliğe karşılık gelen birden fazla kayıt bulundu (' + key + '). Hiçbir kayıt değiştirilmedi.');
+      }
       map[key] = row.data;
       revisions[key] = Number(row.revision);
+      physical[key] = { collection: row.collection, record_id: row.record_id };
     });
-    return { map: map, revisions: revisions };
+    return { map: map, revisions: revisions, physical: physical };
   }
   function planMerge(local, remote, base) {
     var merged = {};
@@ -212,6 +237,15 @@
       var remoteState = remoteToMap(remoteResult.data || []);
       var remoteMap = remoteState.map;
       var plan = planMerge(localMap, remoteMap, base);
+      // Move the legacy row in-place to the new collection after merge planning.
+      Object.keys(remoteState.physical).forEach(function (key) {
+        var physical = remoteState.physical[key];
+        if (key === 'app_state/__app_state__' &&
+            (physical.collection !== 'app_state' || physical.record_id !== '__app_state__') &&
+            !plan.upserts.some(function (item) { return item.collection + '/' + item.record_id === key; })) {
+          plan.upserts.push({ collection: 'app_state', record_id: '__app_state__', data: remoteMap[key] });
+        }
+      });
       if (plan.conflicts.length) {
         var names = plan.conflicts.slice(0, 6).join(', ');
         throw new Error('Çakışan kayıtlar bulundu (' + names + (plan.conflicts.length > 6 ? '…' : '') + '). Güvenlik için hiçbir bulut kaydı değiştirilmedi. Çakışma çözüm ekranı sonraki adımda eklenecek.');
@@ -228,9 +262,12 @@
         var row = plan.upserts[i], key = row.collection + '/' + row.record_id;
         var payload = { user_id: user.id, collection: row.collection, record_id: row.record_id, data: row.data };
         if (Object.prototype.hasOwnProperty.call(remoteState.revisions, key)) {
-          var updated = await client.from('user_records').update({ data: row.data })
-            .eq('user_id', user.id).eq('collection', row.collection)
-            .eq('record_id', row.record_id).eq('revision', remoteState.revisions[key])
+          var existingKey = remoteState.physical[key] || { collection: row.collection, record_id: row.record_id };
+          var updated = await client.from('user_records').update({
+              collection: row.collection, record_id: row.record_id, data: row.data
+            })
+            .eq('user_id', user.id).eq('collection', existingKey.collection)
+            .eq('record_id', existingKey.record_id).eq('revision', remoteState.revisions[key])
             .select('revision');
           if (updated.error) throw updated.error;
           if (!updated.data || updated.data.length !== 1) throw new Error('Bulut kaydı başka bir cihazda eşzamanlı değiştirildi (' + key + '). Hiçbir yeni sürümün üzerine yazılmadı; tekrar senkronize edin.');
