@@ -562,7 +562,7 @@
             <div id="maintenance-body" class="space-y-3"></div>
         </section>
 
-        <section id="view-drawer-submenu" class="hidden space-y-3 pt-1"><div class="flex items-center gap-2 px-1"><button type="button" onclick="switchView('home')" class="w-9 h-9 rounded-full bg-white border border-slate-200"><i class="fa-solid fa-arrow-left"></i></button><h2 id="drawer-submenu-title" class="font-bold text-slate-800 text-base">Menü</h2></div><div id="drawer-submenu-body" class="space-y-2"></div></section>
+        <section id="view-drawer-submenu" class="hidden space-y-3 pt-1"><div id="drawer-submenu-title" class="px-1 font-bold text-slate-800 text-base">Menü</div><div id="drawer-submenu-body" class="space-y-2"></div></section>
         <section id="view-expenses" class="hidden space-y-3 pt-1"><div class="flex items-center justify-between px-1"><div><h2 class="font-bold text-slate-800 text-base">Diğer Maliyetler</h2><p class="text-[11px] text-slate-400">Yakıt dışındaki araç giderleri</p></div><button type="button" onclick="openExpenseModal()" class="rounded-xl bg-slate-800 text-white px-3 py-2 text-xs font-semibold"><i class="fa-solid fa-plus mr-1"></i>Gider ekle</button></div><div id="expenses-list-body" class="space-y-2"></div></section>
         <section id="view-settings" class="hidden space-y-3 pt-1">
             <div class="px-1">
@@ -622,7 +622,7 @@
         </div>
         <div class="flex-1 overflow-y-auto py-3 px-3 space-y-2 text-sm">
             <div class="space-y-1">
-                <button type="button" onclick="toggleDrawer(false); if (window.YakitAuth) { window.YakitAuth.refreshDrawerMenu(); window.YakitAuth.open(); }" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
+                <button type="button" onclick="openDrawerSubmenu('account')" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
                     <span class="flex items-center gap-3.5"><span class="w-5 h-5 rounded-full bg-rose-600 text-white inline-flex items-center justify-center shadow-sm"><i class="fa-solid fa-gauge-high text-[10px]"></i></span>Hesap</span>
                     <i class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform" data-drawer-chevron="account"></i>
                 </button>
@@ -722,7 +722,7 @@
                     <i class="fa-solid fa-turkish-lira-sign text-sm"></i>
                 </div>
                 <div>
-                    <div class="font-semibold text-slate-800 text-sm">Tutar</div>
+                    <div class="font-semibold text-slate-800 text-sm">Diğer Maliyetler</div>
                     <div class="text-[11px] text-slate-400">Bakım, sigorta, yıkama vb. ekle</div>
                 </div>
             </button>
@@ -731,7 +731,7 @@
                     <i class="fa-solid fa-location-dot text-sm"></i>
                 </div>
                 <div>
-                    <div class="font-semibold text-slate-800 text-sm">Gezi ekle</div>
+                    <div class="font-semibold text-slate-800 text-sm">Yeni Gezi</div>
                     <div class="text-[11px] text-slate-400">Güzergah ve mesafe kaydı oluştur</div>
                 </div>
             </button>
@@ -2157,6 +2157,8 @@
 
         const addButton = document.getElementById('global-add-button');
         if (addButton) addButton.classList.toggle('hidden', viewName === 'settings');
+        // Ekran değişiminde yan menü ve tüm açılır paneller tek noktadan kapanır.
+        toggleDrawer(false);
         // Ekran değişirken açık kalmış tüm alt işlem katmanlarını kapat.
         toggleActionSheet(false);
 
@@ -2168,17 +2170,22 @@
     }
 
     const drawerSubmenus = {
+        account: { title: 'Hesap', items: [
+            ['Hesap ve bulut ayarları','cloud-arrow-up',function(){if(window.YakitAuth){YakitAuth.refreshDrawerMenu();YakitAuth.open();}}],
+            ['Oturumu kapat','right-from-bracket',function(){if(window.YakitAuth)YakitAuth.signOutFromMenu();}]
+        ]},
         settings: { title: 'Ayarlar', items: [
             ['Genel tercihler','sliders',function(){switchView('settings');YakitSettingsUI.openGroup('Genel tercihler');}],
             ['Hava durumu','cloud-sun',function(){switchView('settings');YakitSettingsUI.openGroup('Hava durumu');}],
             ['Yedekler','database',function(){switchView('settings');YakitSettingsUI.openGroup('Yedekler');}],
-            ['Fiş okuma (OCR)','receipt',function(){switchView('settings');YakitSettingsUI.openGroup('Fiş okuma (OCR)');}]
+            ['Fiş okuma (OCR)','receipt',function(){switchView('settings');YakitSettingsUI.openGroup('Fiş okuma (OCR)');}],
+            ['Tüm verileri sıfırla','trash',function(){switchView('settings');YakitSettingsUI.openGroup('Genel tercihler');setTimeout(function(){var b=document.querySelector('[data-action="reset"]');if(b)b.scrollIntoView({behavior:'smooth',block:'center'});},80);}]
         ]},
         records: { title: 'Kayıtlar', items: [
-            ['Dolum Ekle','plus',function(){openRefuelModal();}],
             ['Dolumlar','gas-pump',function(){switchView('timeline');}],
+            ['Maliyetler','coins',function(){switchView('expenses');}],
             ['Diğer Maliyetler','receipt',function(){switchView('expenses');}],
-            ['Gezi kaydı','route',function(){switchView('trips');}]
+            ['Gezi Kayıtları','route',function(){switchView('trips');}]
         ]},
         analysis: { title: 'Analiz', items: [
             ['İstatistikler','chart-column',function(){switchView('stats');}],
@@ -2186,7 +2193,8 @@
         ]},
         vehicles: { title: 'Araç Yönetimi', items: [
             ['Taşıtlar','car-side',function(){switchView('vehicles');}],
-            ['Bakım','gears',function(){switchView('maintenance');}]
+            ['Bakım hatırlatıcıları','gears',function(){switchView('maintenance');}],
+            ['Tekrarlayan giderler','clock-rotate-left',function(){if(window.YakitBudget)YakitBudget.openRecurring();}]
         ]}
     };
     function openDrawerSubmenu(name) {
@@ -2199,7 +2207,7 @@
             body.innerHTML = config.items.map(function(item,index) {
                 return '<button type="button" data-submenu-index="' + index + '" class="w-full flex items-center gap-3 rounded-2xl bg-white border border-slate-100 shadow-sm px-4 py-3.5 text-left hover:bg-slate-50"><span class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-' + item[1] + '"></i></span><span class="flex-1 text-sm font-semibold text-slate-700">' + item[0] + '</span><i class="fa-solid fa-chevron-right text-xs text-slate-300"></i></button>';
             }).join('');
-            body.onclick = function(event) { var btn=event.target.closest('[data-submenu-index]'); if(!btn)return; var item=config.items[Number(btn.getAttribute('data-submenu-index'))]; if(item)item[2](); };
+            body.onclick = function(event) { var btn=event.target.closest('[data-submenu-index]'); if(!btn)return; var item=config.items[Number(btn.getAttribute('data-submenu-index'))]; if(item){ if(name==='account' && item[0]==='Hesap ve bulut ayarları'){item[2]();} else if(name==='vehicles' && item[0]==='Tekrarlayan giderler'){item[2]();} else {item[2]();} } };
         }
         switchView('drawer-submenu');
     }
