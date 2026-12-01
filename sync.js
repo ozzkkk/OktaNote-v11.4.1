@@ -7,6 +7,7 @@
 
   var ENABLED_KEY = 'oktanote-cloud-sync-enabled-v1';
   var BASELINE_PREFIX = 'oktanote-cloud-sync-baseline-v1:';
+  var CONFLICT_PREFIX = 'oktanote-cloud-sync-conflicts-v1:';
   var BUCKET = 'oktanote-private';
   var COLLECTIONS = ['vehicles', 'refuels', 'expenses', 'trips', 'reminders', 'recurring'];
   var busy = false;
@@ -20,6 +21,28 @@
     return '{' + Object.keys(value).sort().map(function (k) { return JSON.stringify(k) + ':' + stable(value[k]); }).join(',') + '}';
   }
   function same(a, b) { return stable(a) === stable(b); }
+  function conflictKey(uid) { return CONFLICT_PREFIX + uid; }
+  function readConflictState(uid) {
+    try { var raw = localStorage.getItem(conflictKey(uid)); return raw ? JSON.parse(raw) : null; }
+    catch (_) { throw new Error('Bekleyen çakışma bilgisi okunamadı; hiçbir kayıt değiştirilmedi.'); }
+  }
+  function writeConflictState(uid, items) {
+    var previous = readConflictState(uid), choices = {};
+    (items || []).forEach(function (item) {
+      var old = previous && previous.choices && previous.choices[item.key];
+      if (old && old.fingerprint === item.fingerprint) choices[item.key] = old;
+    });
+    try { localStorage.setItem(conflictKey(uid), JSON.stringify({ createdAt: new Date().toISOString(), items: items || [], choices: choices })); }
+    catch (_) { throw new Error('Çakışma bilgisi bu cihazda saklanamadı; kayıtlar korunuyor. Yerel depolama alanını kontrol edin.'); }
+  }
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function conflictValue(value) {
+    return value === undefined ? 'Bu sürümde kayıt silinmiş.' : JSON.stringify(value, null, 2);
+  }
   function baselineKey(uid) { return BASELINE_PREFIX + uid; }
   function readBaseline(uid) {
     try {
@@ -126,9 +149,10 @@
       (validIds.has(remoteActive) ? remoteActive : ((mergedVehicles || [])[0] || {}).id || null);
     return { value: { budgets: budgets, activeVehicleId: activeVehicleId }, conflicts: conflicts };
   }
-  function planMerge(local, remote, base) {
+  function planMerge(local, remote, base, resolutions) {
     var merged = {};
-    var upserts = [], deletes = [], conflicts = [];
+    var upserts = [], deletes = [], conflicts = [], conflictItems = [];
+    resolutions = resolutions || {};
     var appKey = 'app_state/__app_state__';
     var keys = new Set(Object.keys(local).concat(Object.keys(remote), Object.keys(base || {})));
     keys.delete(appKey);
@@ -140,10 +164,17 @@
       var lc = !same(l, b), rc = !same(r, b);
       var chosen;
       if (!hasBase) {
-        if (l !== undefined && r !== undefined && !same(l, r)) conflicts.push(key);
-        else chosen = l !== undefined ? l : r;
+        if (l !== undefined && r !== undefined && !same(l, r)) {
+          var firstFingerprint = stable({ local: l, remote: r, base: b });
+          var firstChoice = resolutions[key];
+          if (firstChoice && firstChoice.fingerprint === firstFingerprint) chosen = firstChoice.side === 'local' ? l : r;
+          else { conflicts.push(key); conflictItems.push({ key: key, local: l, remote: r, base: b, fingerprint: firstFingerprint }); }
+        } else chosen = l !== undefined ? l : r;
       } else if (lc && rc && !same(l, r)) {
-        conflicts.push(key);
+        var fingerprint = stable({ local: l, remote: r, base: b });
+        var choice = resolutions[key];
+        if (choice && choice.fingerprint === fingerprint) chosen = choice.side === 'local' ? l : r;
+        else { conflicts.push(key); conflictItems.push({ key: key, local: l, remote: r, base: b, fingerprint: fingerprint }); }
       } else if (lc) {
         chosen = l;
       } else {
@@ -164,7 +195,7 @@
     if (!Object.prototype.hasOwnProperty.call(remote, appKey) || !same(app.value, remote[appKey])) {
       upserts.push({ collection: 'app_state', record_id: '__app_state__', data: app.value });
     }
-    return { merged: merged, upserts: upserts, deletes: deletes, conflicts: conflicts };
+    return { merged: merged, upserts: upserts, deletes: deletes, conflicts: conflicts, conflictItems: conflictItems };
   }
   async function getClientAndUser() {
     if (!window.YakitAuth || !window.YakitAuth.getClient) throw new Error('Hesap bağlantısı henüz hazır değil.');
@@ -279,7 +310,9 @@
       if (remoteResult.error) throw remoteResult.error;
       var remoteState = remoteToMap(remoteResult.data || []);
       var remoteMap = remoteState.map;
-      var plan = planMerge(localMap, remoteMap, base);
+      var pendingConflictState = readConflictState(user.id);
+      var resolutions = pendingConflictState && pendingConflictState.choices ? pendingConflictState.choices : {};
+      var plan = planMerge(localMap, remoteMap, base, resolutions);
       // Move the legacy row in-place to the new collection after merge planning.
       Object.keys(remoteState.physical).forEach(function (key) {
         var physical = remoteState.physical[key];
@@ -290,8 +323,9 @@
         }
       });
       if (plan.conflicts.length) {
+        writeConflictState(user.id, plan.conflictItems);
         var names = plan.conflicts.slice(0, 6).join(', ');
-        throw new Error('Çakışan kayıtlar bulundu (' + names + (plan.conflicts.length > 6 ? '…' : '') + '). Güvenlik için hiçbir bulut kaydı değiştirilmedi. Çakışma çözüm ekranı sonraki adımda eklenecek.');
+        throw new Error('Çakışan kayıtlar bulundu (' + names + (plan.conflicts.length > 6 ? '…' : '') + '). Aşağıdan her kayıt için korunacak sürümü seçin. Hiçbir kayıt üzerine yazılmadı.');
       }
       // Fotoğrafları kayıt değişikliklerinden önce doğrula/aktar; mevcut nesneler asla körlemesine ezilmez.
       var localPhotos = await window.YakitApp.getAllPhotos();
@@ -341,6 +375,7 @@
       }
       var finalMap = stateToMap(window.YakitApp.getState());
       writeBaseline(user.id, finalMap);
+      try { localStorage.removeItem(conflictKey(user.id)); } catch (_) {}
       return { backup: backup, uploaded: plan.upserts.length, downloaded: Object.keys(plan.merged).filter(function (k) { return !Object.prototype.hasOwnProperty.call(localMap, k); }).length, photos: photoStats };
     } finally { busy = false; }
   }
@@ -353,7 +388,8 @@
       '<p class="text-xs leading-relaxed text-slate-500">Senkronizasyonu açtığınızda önce fotoğraflar dahil yerel güvenlik yedeği alınır. Kayıtlar kullanıcı hesabınıza özel alana aktarılır. Çakışma görülürse işlem durur; mevcut kayıtlar otomatik ezilmez.</p>' +
       '<button type="button" id="oktanote-cloud-sync-toggle" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700">' + (isOn ? 'Senkronizasyonu kapat' : 'Bulut senkronizasyonunu etkinleştir') + '</button>' +
       (isOn ? '<button type="button" id="oktanote-cloud-sync-now" class="w-full rounded-xl bg-slate-800 px-3 py-2.5 text-sm font-semibold text-white">Şimdi senkronize et</button>' : '') +
-      '<div id="oktanote-cloud-sync-status" role="status" aria-live="polite" class="text-xs text-slate-500"></div></section>';
+      '<div id="oktanote-cloud-sync-status" role="status" aria-live="polite" class="text-xs text-slate-500"></div>' +
+      '<div id="oktanote-cloud-conflicts" class="space-y-3"></div></section>';
   }
   function bindPanel(root) {
     var scope = root || document;
@@ -364,6 +400,59 @@
       if (!status) return;
       status.textContent = message;
       status.className = 'text-xs ' + (error ? 'text-rose-600' : 'text-slate-500');
+    }
+    var conflictBox = scope.querySelector('#oktanote-cloud-conflicts');
+    async function refreshConflicts() {
+      if (!conflictBox) return;
+      try {
+        var authInfo = await getClientAndUser();
+        var pending = readConflictState(authInfo.user.id);
+        if (!pending || !pending.items || !pending.items.length) { conflictBox.innerHTML = ''; return; }
+        var selected = pending.choices || {};
+        var allChosen = pending.items.every(function (item) { return selected[item.key] && selected[item.key].fingerprint === item.fingerprint; });
+        conflictBox.innerHTML = '<div class="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-3">' +
+          '<div class="text-sm font-bold text-amber-900">Çakışan kayıtlar · kararınız gerekiyor</div>' +
+          '<p class="text-xs text-amber-800">Her kayıt için iki sürümü karşılaştırın. Seçiminiz yalnızca bu kayıt için uygulanır; diğer kayıtlar korunur.</p>' +
+          pending.items.map(function (item) {
+            var choice = selected[item.key] && selected[item.key].fingerprint === item.fingerprint ? selected[item.key].side : '';
+            return '<article class="rounded-lg border border-amber-100 bg-white p-2.5 space-y-2">' +
+              '<div class="text-xs font-bold text-slate-800">' + escapeHtml(item.key) + '</div>' +
+              '<details class="text-[11px] text-slate-600"><summary class="cursor-pointer font-semibold">İki sürümü karşılaştır</summary>' +
+              '<div class="grid grid-cols-1 gap-2 mt-2"><div><div class="font-bold text-blue-700">Bu cihazdaki sürüm</div><pre class="whitespace-pre-wrap break-all rounded bg-slate-50 p-2">' + escapeHtml(conflictValue(item.local)) + '</pre></div>' +
+              '<div><div class="font-bold text-violet-700">Buluttaki sürüm</div><pre class="whitespace-pre-wrap break-all rounded bg-slate-50 p-2">' + escapeHtml(conflictValue(item.remote)) + '</pre></div></div></details>' +
+              '<div class="grid grid-cols-2 gap-2"><button type="button" data-conflict-key="' + escapeHtml(item.key) + '" data-conflict-side="local" class="rounded-lg px-2 py-2 text-xs font-semibold ' + (choice === 'local' ? 'bg-blue-700 text-white' : 'bg-blue-50 text-blue-800') + '">Bu cihazdakini koru</button>' +
+              '<button type="button" data-conflict-key="' + escapeHtml(item.key) + '" data-conflict-side="remote" class="rounded-lg px-2 py-2 text-xs font-semibold ' + (choice === 'remote' ? 'bg-violet-700 text-white' : 'bg-violet-50 text-violet-800') + '">Buluttakini koru</button></div></article>';
+          }).join('') +
+          '<button type="button" id="oktanote-cloud-conflicts-apply" ' + (allChosen ? '' : 'disabled') + ' class="w-full rounded-xl px-3 py-2.5 text-sm font-semibold ' + (allChosen ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-400') + '">Seçimleri uygula ve senkronize et</button>' +
+          '<p class="text-[11px] text-amber-800">Seçim yapmadan bu panelden çıkabilirsiniz. Çakışma kararları bu cihazda saklanır; uygulamayı kapatıp açsanız da kaybolmaz.</p></div>';
+      } catch (e) { if (conflictBox) conflictBox.textContent = e.message || 'Çakışma bilgisi okunamadı.'; }
+    }
+    if (conflictBox) {
+      conflictBox.addEventListener('click', async function (event) {
+        var button = event.target.closest('button');
+        if (!button) return;
+        if (button.id === 'oktanote-cloud-conflicts-apply') {
+          button.disabled = true; button.textContent = 'Seçimler uygulanıyor…';
+          try {
+            var result = await runSync();
+            report('Çakışmalar çözüldü. ' + result.uploaded + ' kayıt buluta gönderildi, ' + result.downloaded + ' kayıt alındı; ' + result.photos.uploaded + ' fotoğraf gönderildi, ' + result.photos.downloaded + ' fotoğraf alındı.', false);
+            await refreshConflicts();
+          } catch (e) { report(e.message || 'Çakışma çözülemedi.', true); await refreshConflicts(); }
+          return;
+        }
+        var key = button.getAttribute('data-conflict-key'), side = button.getAttribute('data-conflict-side');
+        if (!key || (side !== 'local' && side !== 'remote')) return;
+        try {
+          var info = await getClientAndUser(), pending = readConflictState(info.user.id);
+          var item = pending && pending.items.find(function (entry) { return entry.key === key; });
+          if (!item) throw new Error('Çakışma artık güncel değil. Yeniden senkronize edin.');
+          pending.choices = pending.choices || {};
+          pending.choices[key] = { side: side, fingerprint: item.fingerprint };
+          localStorage.setItem(conflictKey(info.user.id), JSON.stringify(pending));
+          await refreshConflicts();
+        } catch (e) { report(e.message || 'Seçim kaydedilemedi.', true); }
+      });
+      refreshConflicts();
     }
     if (toggle) toggle.addEventListener('click', async function () {
       if (enabled()) {
@@ -381,6 +470,7 @@
         if (window.YakitAuth) window.YakitAuth.open();
       } catch (e) {
         report(e.message || 'Senkronizasyon tamamlanamadı.', true);
+        await refreshConflicts();
       }
     });
     if (now) now.addEventListener('click', async function () {
@@ -388,7 +478,7 @@
       try {
         var result = await runSync();
         report('Tamamlandı. ' + result.uploaded + ' kayıt buluta gönderildi, ' + result.downloaded + ' kayıt alındı; ' + result.photos.uploaded + ' fotoğraf gönderildi, ' + result.photos.downloaded + ' fotoğraf alındı.', false);
-      } catch (e) { report(e.message || 'Senkronizasyon tamamlanamadı.', true); }
+      } catch (e) { report(e.message || 'Senkronizasyon tamamlanamadı.', true); await refreshConflicts(); }
       finally { now.disabled = false; now.textContent = 'Şimdi senkronize et'; }
     });
   }
