@@ -509,9 +509,11 @@
 
     var safety = null;
     if (o.safety !== false) {
-      try { safety = await createLocalBackup('safety'); }
-      catch (e) {
-        throw new Error('Geri yükleme öncesi güvenlik yedeği alınamadı: ' + (e && e.message ? e.message : e));
+      try {
+        safety = await createLocalBackup('safety');
+        if (safety && safety.warning) throw new Error(safety.warning);
+      } catch (e) {
+        throw new Error('Geri yükleme öncesi fotoğraflı güvenlik yedeği doğrulanamadı: ' + (e && e.message ? e.message : e));
       }
     }
 
@@ -620,16 +622,30 @@
     return old.length;
   }
 
+  async function backupChecksum(payload) {
+    if (!window.crypto || !window.crypto.subtle || typeof TextEncoder === 'undefined') {
+      throw new Error('Yedek bütünlük doğrulaması bu tarayıcıda kullanılamıyor.');
+    }
+    var bytes = new TextEncoder().encode(JSON.stringify(payload));
+    var digest = await window.crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
+
   // kind: 'auto' | 'manual' | 'safety'. payload = buildBackup çıktısı (fotoğraflar dahil).
   async function createLocalBackup(kind) {
     var payload = await buildBackup({ photos: true });
+    var validationError = validateBackup(payload);
+    if (validationError) throw new Error('Yedek doğrulanamadı: ' + validationError);
+    if (payload.photoWarning) throw new Error(payload.photoWarning);
     var json = JSON.stringify(payload);
+    var checksum = await backupChecksum(payload);
     var k = (kind === 'manual' || kind === 'safety') ? kind : 'auto';
     var rec = {
       id: 'lb' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
       createdAt: payload.createdAt,
       kind: k,
-      bytes: json.length,
+      bytes: new Blob([json]).size,
+      checksum: checksum,
       appVersion: payload.appVersion,
       summary: summarizeBackup(payload),
       payload: payload
@@ -657,7 +673,15 @@
     var db = await openLocalBackupDb();
     var tx = db.transaction('snapshots', 'readonly');
     var rec = await localReq(tx.objectStore('snapshots').get(id));
-    return rec ? rec.payload : null;
+    if (!rec) return null;
+    var validationError = validateBackup(rec.payload);
+    if (validationError) throw new Error('Yedek bozuk veya desteklenmiyor: ' + validationError);
+    // Older local snapshots predate checksums; keep them restorable after schema validation.
+    if (rec.checksum) {
+      var actual = await backupChecksum(rec.payload);
+      if (actual !== rec.checksum) throw new Error('Yedek bütünlük kontrolünden geçemedi. Orijinal yedek korunuyor.');
+    }
+    return rec.payload;
   }
 
   async function deleteLocalBackup(id) {
