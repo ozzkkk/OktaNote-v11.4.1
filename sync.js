@@ -8,6 +8,7 @@
   var ENABLED_KEY = 'oktanote-cloud-sync-enabled-v1';
   var BASELINE_PREFIX = 'oktanote-cloud-sync-baseline-v1:';
   var CONFLICT_PREFIX = 'oktanote-cloud-sync-conflicts-v1:';
+  var LAST_SYNC_PREFIX = 'oktanote-cloud-sync-last-success-v1:';
   var BUCKET = 'oktanote-private';
   var COLLECTIONS = ['vehicles', 'refuels', 'expenses', 'trips', 'reminders', 'recurring'];
   var busy = false;
@@ -385,10 +386,50 @@
       }
       var finalMap = stateToMap(window.YakitApp.getState());
       writeBaseline(user.id, finalMap);
+      try { localStorage.setItem(LAST_SYNC_PREFIX + user.id, new Date().toISOString()); } catch (_) {}
       try { localStorage.removeItem(conflictKey(user.id)); } catch (_) {}
       return { backup: backup, uploaded: plan.upserts.length, downloaded: Object.keys(plan.merged).filter(function (k) { return !Object.prototype.hasOwnProperty.call(localMap, k); }).length, photos: photoStats };
     } finally { busy = false; }
   }
+  function lastSyncLabel() {
+    try {
+      var c = window.YakitAuth && window.YakitAuth.getSession;
+      if (!c) return 'Son senkronizasyon bilgisi alınamadı.';
+      return '';
+    } catch (_) { return ''; }
+  }
+  async function readLastSyncLabel() {
+    try {
+      var auth = await getClientAndUser();
+      var value = localStorage.getItem(LAST_SYNC_PREFIX + auth.user.id);
+      if (!value) return 'Henüz senkronizasyon yapılmadı.';
+      var date = new Date(value);
+      if (!isFinite(date.getTime())) return 'Son senkronizasyon zamanı bilinmiyor.';
+      return 'Son senkronizasyon: ' + date.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+    } catch (_) { return 'Son senkronizasyon bilgisi alınamadı.'; }
+  }
+  async function autoSync(reason) {
+    if (!enabled() || busy) return { skipped: true };
+    try {
+      var result = await runSync();
+      if (window.showToast && reason === 'startup') window.showToast('Otomatik senkronizasyon tamamlandı.');
+      return result;
+    } catch (error) {
+      if (window.showToast && reason === 'startup') window.showToast('Otomatik senkronizasyon tamamlanamadı: ' + (error.message || 'Bağlantıyı kontrol edin.'));
+      throw error;
+    }
+  }
+  async function syncBeforeExit() {
+    if (!enabled() || busy) return { skipped: true };
+    return autoSync('exit');
+  }
+  var pageHideSyncStarted = false;
+  function bestEffortPageHideSync() {
+    if (pageHideSyncStarted || !enabled() || busy) return;
+    pageHideSyncStarted = true;
+    runSync().catch(function (error) { console.warn('Kapanış senkronizasyonu tamamlanamadı:', error); });
+  }
+
   function renderPanel() {
     var isOn = enabled();
     return '<section class="rounded-xl border border-slate-200 p-3 space-y-3">' +
@@ -398,6 +439,7 @@
       '<p class="text-xs leading-relaxed text-slate-500">Senkronizasyonu açtığınızda önce fotoğraflar dahil yerel güvenlik yedeği alınır. Kayıtlar kullanıcı hesabınıza özel alana aktarılır. Çakışma görülürse işlem durur; mevcut kayıtlar otomatik ezilmez.</p>' +
       '<button type="button" id="oktanote-cloud-sync-toggle" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700">' + (isOn ? 'Senkronizasyonu kapat' : 'Bulut senkronizasyonunu etkinleştir') + '</button>' +
       (isOn ? '<button type="button" id="oktanote-cloud-sync-now" class="w-full rounded-xl bg-slate-800 px-3 py-2.5 text-sm font-semibold text-white">Şimdi senkronize et</button>' : '') +
+      (isOn ? '<div id="oktanote-cloud-sync-last" class="text-[11px] text-slate-500 text-center">Son senkronizasyon bilgisi yükleniyor…</div>' : '') +
       '<div id="oktanote-cloud-sync-status" role="status" aria-live="polite" class="text-xs text-slate-500"></div>' +
       '<div id="oktanote-cloud-conflicts" class="space-y-3"></div></section>';
   }
@@ -406,6 +448,8 @@
     var toggle = scope.querySelector('#oktanote-cloud-sync-toggle');
     var now = scope.querySelector('#oktanote-cloud-sync-now');
     var status = scope.querySelector('#oktanote-cloud-sync-status');
+    var lastSync = scope.querySelector('#oktanote-cloud-sync-last');
+    if (lastSync) readLastSyncLabel().then(function (label) { lastSync.textContent = label; });
     function report(message, error) {
       if (!status) return;
       status.textContent = message;
@@ -488,9 +532,15 @@
       try {
         var result = await runSync();
         report('Tamamlandı. ' + result.uploaded + ' kayıt buluta gönderildi, ' + result.downloaded + ' kayıt alındı; ' + result.photos.uploaded + ' fotoğraf gönderildi, ' + result.photos.downloaded + ' fotoğraf alındı.', false);
+        if (lastSync) readLastSyncLabel().then(function (label) { lastSync.textContent = label; });
       } catch (e) { report(e.message || 'Senkronizasyon tamamlanamadı.', true); await refreshConflicts(); }
       finally { now.disabled = false; now.textContent = 'Şimdi senkronize et'; }
     });
   }
-  window.YakitSync = { isEnabled: enabled, renderPanel: renderPanel, bindPanel: bindPanel, syncNow: runSync };
+  window.addEventListener('pagehide', bestEffortPageHideSync);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') bestEffortPageHideSync();
+    else pageHideSyncStarted = false;
+  });
+  window.YakitSync = { isEnabled: enabled, renderPanel: renderPanel, bindPanel: bindPanel, syncNow: runSync, autoSync: autoSync, syncBeforeExit: syncBeforeExit };
 })();
