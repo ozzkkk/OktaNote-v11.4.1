@@ -140,16 +140,16 @@ else process.env.TZ = previousTimezone;
 const settings = readFileSync(join(root, 'settings.js'), 'utf8');
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 
-const authSource = readFileSync(join(root, 'auth.js'), 'utf8');
-const syncSource = readFileSync(join(root, 'sync.js'), 'utf8');
+const authDeletionSource = readFileSync(join(root, 'auth.js'), 'utf8');
+const syncLifecycleSource = readFileSync(join(root, 'sync.js'), 'utf8');
 const deleteFunction = readFileSync(join(root, 'supabase/functions/delete-account/index.ts'), 'utf8');
-ok('account deletion requires explicit cloud-data checkbox confirmation', authSource.includes('oktanote-delete-cloud-confirm') && authSource.includes('DELETE_MY_OKTANOTE_ACCOUNT'));
-ok('account deletion invokes authenticated server function', authSource.includes("functions.invoke('delete-account'") && authSource.includes('Authorization: \'Bearer \''));
-ok('account deletion removes local sync metadata but keeps local app data', authSource.includes('oktanote-cloud-sync-baseline-v1:') && authSource.includes("setItem('oktanote-cloud-sync-enabled-v1', 'false')"));
+ok('account deletion requires explicit cloud-data checkbox confirmation', authDeletionSource.includes('oktanote-delete-cloud-confirm') && authSource.includes('DELETE_MY_OKTANOTE_ACCOUNT'));
+ok('account deletion invokes authenticated server function', authDeletionSource.includes("functions.invoke('delete-account'") && authSource.includes('Authorization: \'Bearer \''));
+ok('account deletion removes local sync metadata but keeps local app data', authDeletionSource.includes('oktanote-cloud-sync-baseline-v1:') && authDeletionSource.includes("setItem('oktanote-cloud-sync-enabled-v1', 'false')"));
 ok('account drawer exposes delete account action', indexHtml.includes("['Hesabı sil','user-xmark'"));
 ok('server deletion verifies user and removes storage, cloud rows and auth user', deleteFunction.includes('admin.auth.getUser(token)') && deleteFunction.includes('bucket.remove(paths)') && deleteFunction.includes('from("user_records").delete()') && deleteFunction.includes('admin.auth.admin.deleteUser(userId)'));
 ok('enabled cloud sync runs on startup and before app exit', indexHtml.includes("autoSync('startup')") && indexHtml.includes('syncBeforeExit()'));
-ok('cloud sync records and displays last successful sync time', syncSource.includes('LAST_SYNC_PREFIX') && syncSource.includes('Son senkronizasyon:'));
+ok('cloud sync records and displays last successful sync time', syncLifecycleSource.includes('LAST_SYNC_PREFIX') && syncLifecycleSource.includes('Son senkronizasyon:'));
 
 const appVer = (settings.match(/APP_VERSION = '([^']+)'/) || [])[1];
 const cacheVer = (sw.match(/CACHE_VERSION = '([^']+)'/) || [])[1];
