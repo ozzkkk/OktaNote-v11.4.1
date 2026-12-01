@@ -191,18 +191,18 @@ ok('other costs have a dedicated list view and analysis shortcut', /id="view-exp
 ok('drawer shows current app version', /id="drawer-app-version"/.test(indexHtml) && /drawerVersion\.textContent = 'v' \+ S\.APP_VERSION/.test(settingsUi));
 ok('PWA controls moved to Info settings', /Çevrimdışı kullanım ve PWA/.test(settingsUi) && !/id="pwa-check-btn"/.test(indexHtml));
 ok('PWA buttons use delegated events', /document\.addEventListener\('click', \(event\) =>/.test(pwaJs) && /target\.id === 'pwa-check-btn'/.test(pwaJs));
-ok('update check is its own Settings group after OCR', /var SETTINGS_GROUPS = \\[.*'Fiş okuma \\(OCR\\)', 'Güncellemeler'/.test(settingsUi) && /group\\('Güncellemeler'/.test(settingsUi) && /title: 'Güncellemeleri denetle'/.test(settingsUi));
+ok('update check is its own Settings group after OCR', settingsUi.includes("'Fiş okuma (OCR)', 'Güncellemeler'") && settingsUi.includes("group('Güncellemeler'") && settingsUi.includes("title: 'Güncellemeleri denetle'"));
 ok('PWA detail panel is nested and collapsed by default', /var pwaSettingsExpanded = false/.test(settingsUi) && /pwaSettingsExpanded\s*\?/.test(settingsUi));
 ok('settings rows dispatch their declared actions', /data-action="' \+ esc\(opts\.action\)/.test(settingsUi));
 ok('update row invokes PWA update check', /case 'pwa-check-updates':[\s\S]*?YakitPWA\.checkForUpdates/.test(settingsUi));
 ok('PWA controls remain delegated', /target\.id === 'pwa-install-btn'/.test(pwaJs) && /target\.id === 'ocr-precache-btn'/.test(pwaJs));
 
 ok('bottom navigation keeps Home plus four configurable slots', /id="nav-home"/.test(indexHtml) && ['nav-slot-1','nav-slot-2','nav-slot-3','nav-slot-4'].every(id => indexHtml.includes('id="' + id + '"')));
-ok('bottom navigation preferences are persisted and limited to four items', /navItems: \\['timeline', 'calculator', 'stats', 'trips'\\]/.test(settingsSource) && /slice\\(0, 4\\)/.test(settingsSource));
+ok('bottom navigation preferences are persisted and limited to four items', settingsSource.includes("navItems: ['timeline', 'calculator', 'stats', 'trips']") && settingsSource.includes("slice(0, 4)"));
 ok('settings include bottom navigation editor', /title: 'Alt menüyü düzenle'/.test(settingsUi) && /case 'nav-items':/.test(settingsUi));
-ok('home header shows clock and selected-city weather', /function updateHomeClockBadge/.test(indexHtml) && /updateHomeClockBadge\\(res\\)/.test(indexHtml));
+ok('home header shows clock and selected-city weather', indexHtml.includes("function updateHomeClockBadge") && indexHtml.includes("updateHomeClockBadge(res)"));
 ok('startup update prompt offers update, cancel and later', /Yeni güncelleme mevcut/.test(pwaJs) && /Güncelle/.test(pwaJs) && /İptal/.test(pwaJs) && /Daha sonra/.test(pwaJs));
-ok('automatic update check runs after service worker registration', /await reg\\.update\\(\\)/.test(pwaJs) && /navigator\\.serviceWorker\\.controller/.test(pwaJs));
+ok('automatic update check runs after service worker registration', pwaJs.includes("await reg.update()") && pwaJs.includes("navigator.serviceWorker.controller"));
 ok('OCR cache preserved', /OCR_VERSION = '6\.0\.0'/.test(sw));
 
 const shellBlock = (sw.match(/const APP_SHELL = \[([\s\S]*?)\];/) || [])[1] || '';
