@@ -52,7 +52,7 @@
       '</span>' + right + '</' + tag + '>';
   }
 
-  var SETTINGS_GROUPS = ['Genel tercihler', 'Hava durumu', 'Yedekler', 'Fiş okuma (OCR)', 'Veri', 'Bilgi'];
+  var SETTINGS_GROUPS = ['Genel tercihler', 'Hava durumu', 'Yedekler', 'Fiş okuma (OCR)', 'Bilgi'];
   var activeGroup = 'Genel tercihler';
   var pwaSettingsExpanded = false;
   var expandedGroups = Object.create(null);
@@ -106,7 +106,9 @@
       row({ icon: 'house', iconBg: '#fef3c7', iconFg: '#d97706', title: 'Varsayılan sayfa',
             desc: 'Uygulama açılınca gösterilecek ekran', badge: viewLabel(s.defaultView), action: 'defaultview' }),
       row({ icon: 'shield-halved', iconBg: '#fef3c7', iconFg: '#d97706', title: 'Veri giriş uyarıları',
-            desc: 'Mükerrer dolum, sayaç gerilemesi ve tüketim sapması uyarısı', toggle: true, value: s.dataGuards, action: 'toggle-guards' })
+            desc: 'Mükerrer dolum, sayaç gerilemesi ve tüketim sapması uyarısı', toggle: true, value: s.dataGuards, action: 'toggle-guards' }),
+      row({ icon: 'trash', iconBg: '#fee2e2', iconFg: '#dc2626', title: 'Tüm verileri sıfırla',
+            desc: 'Araçlar, kayıtlar, fotoğraflar ve yedekler silinir', action: 'reset', arrow: true })
     ].join(''));
 
     // v10.9: hava durumu şehri
@@ -130,6 +132,10 @@
             desc: 'Uygulama açılışında günde 1 kez, internet gerekmez', toggle: true, value: s.autoLocalBackup, action: 'toggle-local-backup' }),
       row({ icon: 'camera', iconBg: '#dbeafe', iconFg: '#2563eb', title: 'Şimdi cihaz yedeği al',
             desc: 'Tüm kayıtlar ve fotoğraflar cihaz içinde saklanır', action: 'local-backup-now', arrow: true }),
+      row({ icon: 'file-csv', iconBg: '#dcfce7', iconFg: '#059669', title: 'CSV raporu indir',
+            desc: 'Kayıtları tablo dosyası olarak dışa aktar', action: 'csv', arrow: true }),
+      row({ icon: 'file-import', iconBg: '#dbeafe', iconFg: '#2563eb', title: 'CSV içe aktar',
+            desc: 'Dolum veya gider kayıtlarını CSV’den yükle', action: 'csv-import', arrow: true }),
       row({ icon: 'triangle-exclamation', iconBg: '#fee2e2', iconFg: '#dc2626', title: 'Yedekleme hatırlatması',
             desc: '30 gün geçtiyse ana ekranda uyarı göster', toggle: true, value: s.autoBackupReminder, action: 'toggle-reminder' }),
       '<div id="local-backup-list" class="px-3.5 py-3 text-[11px] text-slate-400">Yedekler yükleniyor…</div>'
@@ -142,31 +148,13 @@
             desc: 'Yaklaşık 5,6 MB — sonra internet gerekmez', action: 'ocr-download', arrow: true })
     ].join(''));
 
-    html += group('Veri', [
-      row({ icon: 'gears', iconBg: '#e0e7ff', iconFg: '#4f46e5', title: 'Bakım hatırlatıcıları',
-            desc: 'Yağ, muayene, sigorta, lastik — tarih veya km', action: 'maintenance', arrow: true }),
-      row({ icon: 'file-csv', iconBg: '#dcfce7', iconFg: '#059669', title: 'CSV raporu indir',
-            desc: 'Dolumları tablo olarak dışa aktar', action: 'csv', arrow: true }),
-      row({ icon: 'file-import', iconBg: '#dbeafe', iconFg: '#2563eb', title: 'CSV içe aktar',
-            desc: 'Dolum veya giderleri CSV’den yükle', action: 'csv-import', arrow: true }),
-      row({ icon: 'coins', iconBg: '#fce7f3', iconFg: '#db2777', title: 'Aylık bütçe',
-            desc: 'Araç başına yakıt bütçesi', action: 'budget', arrow: true }),
-      row({ icon: 'clock-rotate-left', iconBg: '#ede9fe', iconFg: '#7c3aed', title: 'Tekrarlayan giderler',
-            desc: 'Zamanı gelince otomatik gider ekle', action: 'recurring', arrow: true }),
-      row({ icon: 'scale-balanced', iconBg: '#e0f2fe', iconFg: '#0284c7', title: 'İstasyon fiyat karşılaştırması',
-            desc: 'Kendi dolumlarınızdan ortalama fiyat', action: 'station-compare', arrow: true }),
-      row({ icon: 'database', iconBg: '#f1f5f9', iconFg: '#64748b', title: 'Depolama', desc: '…', action: 'storage' }),
-      row({ icon: 'trash', iconBg: '#fee2e2', iconFg: '#dc2626', title: 'Tüm verileri sıfırla',
-            desc: 'Araçlar, tüm kayıtlar, fotoğraflar ve yedekler silinir', action: 'reset', arrow: true })
-    ].join(''));
-
     // Bilgi menüsü: her seçenek ayrı bir satır; PWA ayrıntıları kendi alt menüsünde.
     html += group('Bilgi', [
       row({ icon: 'circle-question', iconBg: '#dbeafe', iconFg: '#1d4ed8', title: 'Nasıl kullanılır?',
             desc: 'Adım adım kullanım kılavuzu', action: 'legal-help', arrow: true }),
       row({ icon: 'clock-rotate-left', iconBg: '#fbcfe8', iconFg: '#9d174d', title: 'Değişiklik Günlüğü',
             desc: 'Sürümlerde neler değişti', action: 'legal-changelog', arrow: true }),
-      row({ icon: 'circle-info', iconBg: '#fbcfe8', iconFg: '#9d174d', title: 'Oktanote',
+      row({ icon: 'circle-info', iconBg: '#fbcfe8', iconFg: '#9d174d', title: 'Uygulama hakkında',
             desc: 'Sürüm ' + S.APP_VERSION, badge: 'v' + S.APP_VERSION.split('.').slice(0, 2).join('.'), action: 'legal-about', arrow: true }),
       row({ icon: 'gavel', iconBg: '#ddd6fe', iconFg: '#5b21b6', title: 'Kullanım koşulları (EULA)',
             desc: 'Son kullanıcı lisans sözleşmesi', action: 'legal-eula', arrow: true }),
