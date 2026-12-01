@@ -181,8 +181,8 @@ ok('trip creation actions live in global add sheet', indexHtml.includes('GPS ile
 ok('contact has home back navigation', indexHtml.includes("YakitContact.close(); switchView('home')"));
 ok('Data settings category removed', !settingsUi.includes("group('Veri'") && !settingsUi.includes("'Veri',"));
 ok('CSV tools grouped with backups', /title: 'CSV raporu indir'/.test(settingsUi) && /title: 'CSV içe aktar'/.test(settingsUi));
-ok('version information drawer item opens the about group', indexHtml.includes('<span>Sürüm bilgisi</span>') && /openGroup\\('Uygulama hakkında'\\)/.test(indexHtml) && settingsUi.includes("group('Uygulama hakkında'"));
-ok('App About drawer item opens the matching settings group', /openGroup\\('Uygulama hakkında'\\)/.test(indexHtml));
+ok('version information drawer item opens the about group', indexHtml.includes('<span>Sürüm bilgisi</span>') && indexHtml.includes("openGroup('Uygulama hakkında')") && settingsUi.includes("group('Uygulama hakkında'"));
+ok('App About drawer item opens the matching settings group', indexHtml.includes("openGroup('Uygulama hakkında')"));
 ok('account opens the account screen directly', /onclick="toggleDrawer\(false\); if\(window\.YakitAuth\) window\.YakitAuth\.open\(\)"/.test(indexHtml));
 const authSource = readFileSync(join(root, 'auth.js'), 'utf8');
 ok('account screen includes home navigation and sign-out action', /data-auth-home/.test(authSource) && /oktanote-auth-signout/.test(authSource));
