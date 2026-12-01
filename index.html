@@ -671,11 +671,8 @@
                     <button onclick="switchView('reports'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600"><i class="fa-solid fa-file-lines w-5 mr-2 text-center"></i>Rapor oluştur</button>
                 </div>
             </div>
-            <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Veri'); toggleDrawer(false)" class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
-                <i class="fa-solid fa-table-cells-large w-5 text-center text-slate-500"></i><span>Veri</span>
-            </button>
             <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Bilgi'); toggleDrawer(false)" class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
-                <i class="fa-solid fa-circle-info w-5 text-center text-slate-500"></i><span>Bilgi</span>
+                <i class="fa-solid fa-circle-info w-5 text-center text-slate-500"></i><span>Uygulama hakkında</span>
             </button>
             <button onclick="openContactModal(); toggleDrawer(false)" class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
                 <i class="fa-solid fa-envelope w-5 text-center text-slate-500"></i><span>İletişim</span>
@@ -2186,7 +2183,7 @@
         records: { title: 'Kayıtlar', items: [
             ['Dolumlar','gas-pump',function(){switchView('timeline');}],
             ['Maliyetler','coins',function(){switchView('expenses');}],
-            ['Diğer Maliyetler','receipt',function(){switchView('expenses');}],
+            ['Diğer Maliyetler','receipt',function(){openExpenseModal();}],
             ['Gezi Kayıtları','route',function(){switchView('trips');}]
         ]},
         analysis: { title: 'Analiz', items: [
@@ -2196,7 +2193,8 @@
         vehicles: { title: 'Araç Yönetimi', items: [
             ['Taşıtlar','car-side',function(){switchView('vehicles');}],
             ['Bakım hatırlatıcıları','gears',function(){switchView('maintenance');}],
-            ['Tekrarlayan giderler','clock-rotate-left',function(){if(window.YakitBudget)YakitBudget.openRecurring();}]
+            ['Tekrarlayan giderler','clock-rotate-left',function(){if(window.YakitBudget)YakitBudget.openRecurring();}],
+            ['Aylık yakıt bütçesi','coins',function(){if(window.YakitBudget)YakitBudget.openSettings();}]
         ]}
     };
     function openDrawerSubmenu(name) {
