@@ -127,8 +127,9 @@
             </div>
             <span class="font-bold text-lg tracking-tight text-slate-800">Oktanote</span>
         </div>
-        <div class="w-10 h-10 flex items-center justify-center">
-            <span id="weather-badge-top" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded-full hidden"></span>
+        <div class="flex items-center justify-end gap-2 min-w-[76px] text-xs font-semibold text-slate-600 tabular-nums whitespace-nowrap">
+            <span id="home-clock-top"></span>
+            <span id="weather-badge-top" class="text-slate-600"></span>
         </div>
     </header>
 
@@ -2519,17 +2520,15 @@
     }
 
     function updateHomeClockBadge(weather) {
+        const clock = document.getElementById('home-clock-top');
         const badge = document.getElementById('weather-badge-top');
-        if (!badge) return;
         const now = new Date();
         const time = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-        const city = window.YakitWeather && window.YakitWeather.selected();
+        if (clock) clock.textContent = time;
+        if (!badge) return;
         const cached = weather && weather.ok ? weather : (window.YakitWeather && window.YakitWeather.readCache());
-        const temp = cached && isFinite(Number(cached.temp)) ? ' · ' + Math.round(Number(cached.temp)) + '°C' : '';
-        const cityName = city && city.name ? city.name + ' · ' : '';
-        badge.textContent = time + ' · ' + cityName + (temp ? temp.slice(3) : 'Hava durumu seçilmedi');
-        badge.classList.remove('hidden');
-        badge.title = cityName ? cityName + ' güncel hava durumu' : 'Saat ve hava durumu';
+        badge.textContent = cached && isFinite(Number(cached.temp)) ? Math.round(Number(cached.temp)) + '°C' : '';
+        badge.title = badge.textContent ? 'Güncel sıcaklık' : '';
     }
     function startHomeClock() {
         updateHomeClockBadge();
@@ -2557,7 +2556,6 @@
         if (condEl) condEl.value = res.cond;
         if (tempEl) tempEl.value = res.temp;
         if (iconEl && window.YakitWeather) iconEl.className = 'fa-solid ' + window.YakitWeather.iconFor(res.cond) + ' text-amber-500';
-        if (topBadge) { topBadge.textContent = (res.city && res.city.name ? res.city.name + ' · ' : '') + res.temp + '°C'; topBadge.classList.remove('hidden'); }
         updateHomeClockBadge(res);
         const when = new Date(res.at || Date.now()).toTimeString().slice(0, 5);
         const name = (res.city && res.city.name) || '';
