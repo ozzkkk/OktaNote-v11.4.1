@@ -28,9 +28,9 @@
   function renderPanel() {
     var host = document.getElementById('gps-panel'); if (!host) return;
     if (watchId == null) {
-      host.innerHTML = '<button type="button" id="gps-start" class="no-print w-full bg-slate-800 text-white py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-location-crosshairs"></i> GPS ile gezi başlat</button>' +
-        '<p class="no-print text-[10px] text-slate-400 mt-1">Konum izni ister; ekran açıkken ölçer. Arka planda çalışmaz.</p>';
-      var b = document.getElementById('gps-start'); if (b) b.addEventListener('click', start);
+      // Gezi kayıtları ekranında yalnızca kayıtlar gösterilir.
+      // GPS başlatma işlemi global + menüsünden yapılır.
+      host.innerHTML = '';
       return;
     }
     var sec = startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0;
