@@ -93,6 +93,61 @@
   function renderLoading() {
     openModalShell('Oktanote hesabı', '<div class="py-8 text-center text-sm text-slate-500">Bağlantı hazırlanıyor…</div>' + baseNotice());
   }
+  function renderDeleteAccountConfirm() {
+    var body = '<div class="space-y-4">' +
+      '<div class="rounded-xl border border-rose-200 bg-rose-50 p-3"><div class="font-bold text-rose-800 text-sm">Bu işlem geri alınamaz</div>' +
+      '<p class="mt-1 text-xs leading-relaxed text-rose-700">Hesabınız silindiğinde Supabase bulutundaki tüm Oktanote kayıtlarınız ve fotoğraflarınız da kalıcı olarak silinir. Bu cihazdaki yerel kayıtlarınız silinmez.</p></div>' +
+      '<label class="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-xs text-slate-700"><input id="oktanote-delete-cloud-confirm" type="checkbox" class="mt-0.5 h-4 w-4 accent-rose-600"><span>Buluttaki tüm verilerimin ve fotoğraflarımın da silineceğini anladım ve onaylıyorum.</span></label>' +
+      '<div class="grid grid-cols-2 gap-2"><button type="button" id="oktanote-delete-account-cancel" class="rounded-xl border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700">İptal</button>' +
+      '<button type="button" id="oktanote-delete-account-confirm" disabled class="rounded-xl bg-rose-600 px-3 py-3 text-sm font-bold text-white opacity-40">Hesabı sil</button></div>' +
+      '<div id="oktanote-delete-account-status" role="status" aria-live="polite" class="text-xs text-slate-500"></div></div>';
+    openModalShell('Hesabı sil', body);
+    var check = document.getElementById('oktanote-delete-cloud-confirm');
+    var confirmButton = document.getElementById('oktanote-delete-account-confirm');
+    var cancelButton = document.getElementById('oktanote-delete-account-cancel');
+    var statusEl = document.getElementById('oktanote-delete-account-status');
+    check.addEventListener('change', function () {
+      confirmButton.disabled = !check.checked || busy;
+      confirmButton.classList.toggle('opacity-40', confirmButton.disabled);
+    });
+    cancelButton.addEventListener('click', function () { renderAccountFromCurrentSession(); });
+    confirmButton.addEventListener('click', async function () {
+      if (!check.checked || busy) return;
+      try {
+        setBusy(true);
+        confirmButton.textContent = 'Bulut verileri siliniyor…';
+        statusEl.textContent = 'Hesap ve bulut verileri güvenli biçimde siliniyor. Lütfen pencereyi kapatmayın.';
+        var c = await getClient();
+        var sessionResult = await c.auth.getSession();
+        if (sessionResult.error) throw sessionResult.error;
+        var session = sessionResult.data.session;
+        if (!session || !session.access_token) throw new Error('Oturum bulunamadı. Yeniden giriş yapın.');
+        var deletion = await c.functions.invoke('delete-account', {
+          headers: { Authorization: 'Bearer ' + session.access_token },
+          body: { confirmation: 'DELETE_MY_OKTANOTE_ACCOUNT' }
+        });
+        if (deletion.error) throw deletion.error;
+        try { localStorage.removeItem('oktanote-cloud-sync-baseline-v1:' + session.user.id); } catch (_) {}
+        try { localStorage.removeItem('oktanote-cloud-sync-conflicts-v1:' + session.user.id); } catch (_) {}
+        try { localStorage.setItem('oktanote-cloud-sync-enabled-v1', 'false'); } catch (_) {}
+        await c.auth.signOut({ scope: 'local' });
+        if (window.OktanoteUI) window.OktanoteUI.close(MODAL_ID);
+        renderDrawerMenu(null);
+        if (window.showToast) window.showToast('Hesabınız ve buluttaki tüm Oktanote verileriniz silindi. Bu cihazdaki yerel kayıtlar korundu.');
+      } catch (e) {
+        statusEl.textContent = e.message || 'Hesap silinemedi. Bulut verileriniz korunuyor.';
+        statusEl.className = 'text-xs text-rose-600';
+        confirmButton.textContent = 'Tekrar dene';
+      } finally { setBusy(false); }
+    });
+  }
+  async function renderAccountFromCurrentSession() {
+    var c = await getClient();
+    var result = await c.auth.getSession();
+    if (result.error) throw result.error;
+    renderAccount(result.data.session);
+  }
+
   function renderAccount(session) {
     if (!session || !session.user) { renderForm('signin'); return; }
     openModalShell('Oktanote hesabı',
@@ -104,6 +159,7 @@
         '<p class="text-xs text-slate-500">Yerel kayıtlarınız bu cihazda korunuyor. Bulut senkronizasyonu ayrıca ve yalnızca sizin onayınızla çalışır.</p>' +
         (window.YakitSync ? window.YakitSync.renderPanel() : '') +
         '<button type="button" id="oktanote-auth-signout" class="w-full rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600"><i class="fa-solid fa-right-from-bracket mr-2"></i>Oturumu kapat</button>' +
+        '<button type="button" id="oktanote-auth-delete-account" class="w-full rounded-xl border border-rose-200 px-4 py-3 text-sm font-semibold text-rose-700"><i class="fa-solid fa-user-xmark mr-2"></i>Hesabı sil</button>' +
         baseNotice() +
       '</div>');
     var modal = document.getElementById(MODAL_ID);
@@ -121,6 +177,8 @@
     }
     var signout = document.getElementById('oktanote-auth-signout');
     if (signout) signout.addEventListener('click', function () { signOut(false); });
+    var deleteAccount = document.getElementById('oktanote-auth-delete-account');
+    if (deleteAccount) deleteAccount.addEventListener('click', renderDeleteAccountConfirm);
     if (window.YakitSync) window.YakitSync.bindPanel(modal);
   }
   function renderForm(mode, message) {
