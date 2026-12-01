@@ -52,7 +52,7 @@
       '</span>' + right + '</' + tag + '>';
   }
 
-  var SETTINGS_GROUPS = ['Genel tercihler', 'Hava durumu', 'Yedekler', 'Fiş okuma (OCR)', 'Uygulama hakkında'];
+  var SETTINGS_GROUPS = ['Genel tercihler', 'Hava durumu', 'Yedekler', 'Fiş okuma (OCR)', 'Güncellemeler', 'Uygulama hakkında'];
   var activeGroup = 'Genel tercihler';
   var pwaSettingsExpanded = false;
   var expandedGroups = Object.create(null);
@@ -69,6 +69,36 @@
       '<span class="text-[12px] font-bold text-slate-700">' + esc(title) + '</span>' +
       '<i class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform ' + (open ? 'rotate-180' : '') + '"></i></button>' +
       '<div data-group-panel="' + esc(key) + '" class="' + (open ? '' : 'hidden ') + 'border-t border-slate-100 divide-y divide-slate-100">' + rows + '</div></section>';
+  }
+
+  function openNavItemsPicker() {
+    var back = document.getElementById('settings-picker');
+    var body = document.getElementById('settings-picker-body');
+    if (!back || !body) return;
+    var choices = [
+      ['timeline','Dolumlar'], ['calculator','Hesap Makinesi'], ['stats','İstatistikler'],
+      ['trips','Gezi Kayıtları'], ['reports','Raporlar'], ['expenses','Maliyetler'], ['vehicles','Araçlar']
+    ];
+    var current = (S.get().navItems || ['timeline','calculator','stats','trips']).slice(0,4);
+    document.getElementById('settings-picker-title').textContent = 'Alt menüyü düzenle';
+    body.innerHTML = '<p class="px-3.5 py-3 text-xs text-slate-500">Ana sayfa sabittir. En fazla 4 kısayol seçebilirsiniz (toplam 5 menü).</p>' +
+      '<div class="divide-y divide-slate-100">' + choices.map(function (item) {
+        var checked = current.indexOf(item[0]) >= 0;
+        return '<label class="flex items-center gap-3 px-4 py-3 text-sm"><input type="checkbox" data-nav-choice="' + item[0] + '" ' + (checked ? 'checked' : '') + ' class="w-4 h-4 accent-slate-800"><span class="font-semibold text-slate-700">' + item[1] + '</span></label>';
+      }).join('') + '</div><div class="sticky bottom-0 bg-white border-t border-slate-100 p-3 flex gap-2"><button type="button" id="nav-choice-cancel" class="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold">İptal</button><button type="button" id="nav-choice-save" class="flex-1 rounded-xl bg-slate-800 text-white py-2.5 text-sm font-semibold">Kaydet</button></div>';
+    back.classList.remove('hidden');
+    body.onclick = function (e) {
+      if (e.target.closest('#nav-choice-cancel')) { closePicker(); return; }
+      if (!e.target.closest('#nav-choice-save')) return;
+      var selected = Array.prototype.slice.call(body.querySelectorAll('[data-nav-choice]:checked')).map(function (el) { return el.dataset.navChoice; });
+      if (!selected.length) { toast('Ana sayfa dışında en az bir menü seçin.'); return; }
+      if (selected.length > 4) { toast('Ana sayfa ile birlikte en fazla 5 menü seçebilirsiniz.'); return; }
+      if (!S.set('navItems', selected)) { toast('Menü tercihi kaydedilemedi.'); return; }
+      closePicker();
+      if (window.renderBottomNav) window.renderBottomNav();
+      toast('Alt menü güncellendi');
+      render();
+    };
   }
 
   // ---------- ana ayarlar ekranı ----------
@@ -105,6 +135,8 @@
             desc: S.formatDate('2026-04-18'), badge: s.dateFormat, action: 'dateformat' }),
       row({ icon: 'house', iconBg: '#fef3c7', iconFg: '#d97706', title: 'Varsayılan sayfa',
             desc: 'Uygulama açılınca gösterilecek ekran', badge: viewLabel(s.defaultView), action: 'defaultview' }),
+      row({ icon: 'sliders', iconBg: '#e0e7ff', iconFg: '#4f46e5', title: 'Alt menüyü düzenle',
+            desc: 'Ana sayfa sabit kalır; en fazla 4 kısayol seçin', action: 'nav-items', arrow: true }),
       row({ icon: 'shield-halved', iconBg: '#fef3c7', iconFg: '#d97706', title: 'Veri giriş uyarıları',
             desc: 'Mükerrer dolum, sayaç gerilemesi ve tüketim sapması uyarısı', toggle: true, value: s.dataGuards, action: 'toggle-guards' }),
       row({ icon: 'trash', iconBg: '#fee2e2', iconFg: '#dc2626', title: 'Tüm verileri sıfırla',
@@ -148,7 +180,10 @@
             desc: 'Yaklaşık 5,6 MB — sonra internet gerekmez', action: 'ocr-download', arrow: true })
     ].join(''));
 
-    // Bilgi menüsü: her seçenek ayrı bir satır; PWA ayrıntıları kendi alt menüsünde.
+    html += group('Güncellemeler', [
+    ].join(''));
+
+    // Sürüm bilgisi: her seçenek ayrı bir satır; PWA ayrıntıları kendi alt menüsünde.
     html += group('Uygulama hakkında', [
       row({ icon: 'circle-question', iconBg: '#dbeafe', iconFg: '#1d4ed8', title: 'Nasıl kullanılır?',
             desc: 'Adım adım kullanım kılavuzu', action: 'legal-help', arrow: true }),
@@ -187,7 +222,7 @@
     refreshStorage();
     refreshOcr();
     refreshLocalBackups();
-    if (activeGroup === 'Bilgi' && pwaSettingsExpanded && window.YakitPWA) {
+    if (activeGroup === 'Uygulama hakkında' && pwaSettingsExpanded && window.YakitPWA) {
       window.YakitPWA.refreshStatus();
       window.YakitPWA.refreshOcrStatus();
     }
@@ -416,6 +451,9 @@
         break;
       case 'weather-city':
         openCityPicker();
+        break;
+      case 'nav-items':
+        openNavItemsPicker();
         break;
       case 'toggle-weather-auto':
         if (!saveSetting('weatherAuto', !s.weatherAuto, !s.weatherAuto ? 'Otomatik hava durumu açık' : 'Otomatik hava durumu kapalı', render)) break;
@@ -794,6 +832,7 @@
       if (el) el.setAttribute('step', '60');
     });
     render();
+    if (window.renderBottomNav) window.renderBottomNav();
     // v10: otomatik uygulama içi yedek (günde 1); hata olursa görünür uyarı
     if (S && S.maybeAutoBackup) {
       setTimeout(function () {
