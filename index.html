@@ -2614,7 +2614,7 @@
             try {
                 await window.YakitSync.syncBeforeExit();
             } catch (syncError) {
-                const continueExit = confirm('Kapanış öncesi bulut senkronizasyonu tamamlanamadı: ' + (syncError.message || 'Bilinmeyen hata') + '\\n\\nYerel verileriniz korunuyor. Yine de uygulamadan çıkılsın mı?');
+                const continueExit = confirm('Kapanış öncesi bulut senkronizasyonu tamamlanamadı: ' + (syncError.message || 'Bilinmeyen hata') + '\n\nYerel verileriniz korunuyor. Yine de uygulamadan çıkılsın mı?');
                 if (!continueExit) return;
             }
         }
