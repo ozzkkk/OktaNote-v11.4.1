@@ -2175,6 +2175,7 @@
     const drawerSubmenus = {
         account: { title: 'Hesap', items: [
             ['Hesap ve bulut ayarları','cloud-arrow-up',function(){if(window.YakitAuth){YakitAuth.refreshDrawerMenu();YakitAuth.open();}}],
+            ['Hesabı sil','user-xmark',function(){if(window.YakitAuth)YakitAuth.openDeleteAccount();}],
             ['Oturumu kapat','right-from-bracket',function(){if(window.YakitAuth)YakitAuth.signOutFromMenu();}]
         ]},
         settings: { title: 'Ayarlar', items: [
@@ -2609,6 +2610,14 @@
             'Exit the app? Your records will be saved on this device.'));
         if (!ok) return;
         toggleDrawer(false);
+        if (window.YakitSync && window.YakitSync.isEnabled()) {
+            try {
+                await window.YakitSync.syncBeforeExit();
+            } catch (syncError) {
+                const continueExit = confirm('Kapanış öncesi bulut senkronizasyonu tamamlanamadı: ' + (syncError.message || 'Bilinmeyen hata') + '\\n\\nYerel verileriniz korunuyor. Yine de uygulamadan çıkılsın mı?');
+                if (!continueExit) return;
+            }
+        }
         try { saveState(); } catch (e) { console.warn('Çıkışta kayıt yazılamadı:', e); }
         try { if (window.YakitSettings && window.YakitSettings.save) window.YakitSettings.save(); } catch (e) {}
         try { if (window.YakitOCR && window.YakitOCR.terminate) await window.YakitOCR.terminate(); } catch (e) {}
@@ -4313,6 +4322,12 @@
         // v10.9: açılışta seçili şehrin hava durumunu sessizce güncelle
         try { updateWeatherCityBadge(); } catch (e) {}
         setTimeout(() => { try { refreshWeatherForCity({ silent: true }); } catch (e) {} }, 800);
+        // Hesap ve yerel veri arayüzleri hazır olduktan sonra etkin bulut eşitlemesini başlat.
+        setTimeout(() => {
+            if (window.YakitSync && window.YakitSync.isEnabled()) {
+                window.YakitSync.autoSync('startup').catch((e) => console.warn('Açılış senkronizasyonu tamamlanamadı:', e));
+            }
+        }, 1800);
         // v10.2: veri giriş uyarısı düğmeleri
         const gCancel = document.getElementById('guard-cancel');
         const gSave = document.getElementById('guard-save');
