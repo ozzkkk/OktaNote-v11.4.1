@@ -295,6 +295,11 @@ ok('encrypted backup rejects weak password length', rejectedPassword);
 
 
 
+ok('cloud conflicts are persisted per account', /CONFLICT_PREFIX/.test(syncSource) && /writeConflictState\(user\.id, plan\.conflictItems\)/.test(syncSource));
+ok('cloud conflicts show both local and cloud snapshots', /İki sürümü karşılaştır/.test(syncSource) && /Bu cihazdaki sürüm/.test(syncSource) && /Buluttaki sürüm/.test(syncSource));
+ok('cloud conflict choices are fingerprint-bound', /choice\.fingerprint === fingerprint/.test(syncSource) && /firstChoice\.fingerprint === firstFingerprint/.test(syncSource));
+ok('cloud conflict resolution requires a choice for every item', /allChosen/.test(syncSource) && /Seçimleri uygula ve senkronize et/.test(syncSource));
+ok('resolved conflict state is cleared only after successful baseline write', syncSource.indexOf('writeBaseline(user.id, finalMap)') < syncSource.indexOf('localStorage.removeItem(conflictKey(user.id))'));
 ok('app-state budgets merge by individual budget ID', syncSource.includes('function mergeAppState(') && syncSource.includes('app_state/budgets/'));
 ok('different edits to the same budget remain conflicts', syncSource.includes('localChanged && remoteChanged && !same(l, r)'));
 ok('active vehicle selection is validated against merged vehicles', syncSource.includes('validIds.has(localActive)') && syncSource.includes('validIds.has(remoteActive)'));
