@@ -561,6 +561,8 @@
             <div id="maintenance-body" class="space-y-3"></div>
         </section>
 
+        <section id="view-drawer-submenu" class="hidden space-y-3 pt-1"><div class="flex items-center gap-2 px-1"><button type="button" onclick="switchView('home')" class="w-9 h-9 rounded-full bg-white border border-slate-200"><i class="fa-solid fa-arrow-left"></i></button><h2 id="drawer-submenu-title" class="font-bold text-slate-800 text-base">Menü</h2></div><div id="drawer-submenu-body" class="space-y-2"></div></section>
+        <section id="view-expenses" class="hidden space-y-3 pt-1"><div class="flex items-center justify-between px-1"><div><h2 class="font-bold text-slate-800 text-base">Diğer Maliyetler</h2><p class="text-[11px] text-slate-400">Yakıt dışındaki araç giderleri</p></div><button type="button" onclick="openExpenseModal()" class="rounded-xl bg-slate-800 text-white px-3 py-2 text-xs font-semibold"><i class="fa-solid fa-plus mr-1"></i>Gider ekle</button></div><div id="expenses-list-body" class="space-y-2"></div></section>
         <section id="view-settings" class="hidden space-y-3 pt-1">
             <div class="px-1">
                 <h2 class="font-bold text-slate-800 text-base">Ayarlar</h2>
@@ -619,7 +621,7 @@
         </div>
         <div class="flex-1 overflow-y-auto py-3 px-3 space-y-2 text-sm">
             <div class="space-y-1">
-                <button type="button" onclick="toggleDrawerGroup('account'); if (window.YakitAuth) window.YakitAuth.refreshDrawerMenu()" aria-expanded="false" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
+                <button type="button" onclick="toggleDrawer(false); if (window.YakitAuth) { window.YakitAuth.refreshDrawerMenu(); window.YakitAuth.open(); }" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
                     <span class="flex items-center gap-3.5"><span class="w-5 h-5 rounded-full bg-rose-600 text-white inline-flex items-center justify-center shadow-sm"><i class="fa-solid fa-gauge-high text-[10px]"></i></span>Hesap</span>
                     <i class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform" data-drawer-chevron="account"></i>
                 </button>
@@ -634,7 +636,7 @@
                 </div>
             </div>
             <div class="space-y-1">
-                <button type="button" onclick="toggleDrawerGroup('settings')" aria-expanded="false" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
+                <button type="button" onclick="openDrawerSubmenu('settings')" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
                     <span class="flex items-center gap-3.5"><i class="fa-solid fa-gear w-5 text-center text-slate-500"></i>Ayarlar</span>
                     <i class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform" data-drawer-chevron="settings"></i>
                 </button>
@@ -643,29 +645,26 @@
                     <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Hava durumu'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-cloud-sun w-5 mr-1 text-center text-slate-500"></i><span>Hava durumu</span></button>
                     <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Yedekler'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-database w-5 mr-1 text-center text-slate-500"></i><span>Yedekler</span></button>
                     <button onclick="switchView('settings'); YakitSettingsUI.openGroup('Fiş okuma (OCR)'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-receipt w-5 mr-1 text-center text-slate-500"></i><span>Fiş okuma (OCR)</span></button>
-                    <div class="border-t border-slate-100 my-1 pt-1">
-                        <div class="px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">Araç yönetimi</div>
-                        <button onclick="switchView('vehicles'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-car-side w-5 mr-1 text-center text-slate-500"></i><span>Taşıtlar</span></button>
-                        <button onclick="switchView('maintenance'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600 text-left"><i class="fa-solid fa-gears w-5 mr-1 text-center text-slate-500"></i><span>Bakım</span></button>
-                    </div>
+                    
                 </div>
             </div>
             <div class="space-y-1">
-                <button type="button" onclick="toggleDrawerGroup('records')" aria-expanded="false" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
+                <button type="button" onclick="openDrawerSubmenu('records')" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
                     <span class="flex items-center gap-3.5"><i class="fa-solid fa-list-ul w-5 text-center text-slate-500"></i>Kayıtlar</span>
                     <i class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform" data-drawer-chevron="records"></i>
                 </button>
                 <div data-drawer-panel="records" class="hidden ml-4 pl-3 border-l border-slate-200 space-y-1">
-                    <button onclick="openRefuelModal(); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600"><i class="fa-solid fa-plus w-5 mr-2 text-center"></i>Dolum Ekle</button>
+                    <button onclick="openRefuelModal(); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600"><i class="fa-solid fa-plus w-5 mr-2 text-center"></i>Dolum Ekle</button><button onclick="switchView('expenses'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600"><i class="fa-solid fa-receipt w-5 mr-2 text-center"></i>Diğer Maliyetler</button>
                     <button onclick="switchView('timeline'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600"><i class="fa-solid fa-list-ul w-5 mr-2 text-center"></i>Dolumlar</button>
                     <button onclick="switchView('trips'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 text-slate-600"><i class="fa-solid fa-route w-5 mr-2 text-center"></i>Gezi kaydı</button>
                 </div>
             </div>
+            <button onclick="openDrawerSubmenu('vehicles')" class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold"><i class="fa-solid fa-car-side w-5 text-center text-slate-500"></i><span>Araç Yönetimi</span></button>
             <button onclick="switchView('calculator'); toggleDrawer(false)" class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
                 <i class="fa-solid fa-calculator w-5 text-center text-slate-500"></i><span>Yolculuk hesaplayıcı</span>
             </button>
             <div class="space-y-1">
-                <button type="button" onclick="toggleDrawerGroup('analysis')" aria-expanded="false" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
+                <button type="button" onclick="openDrawerSubmenu('analysis')" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-slate-50 text-slate-700 font-semibold">
                     <span class="flex items-center gap-3.5"><i class="fa-solid fa-chart-pie w-5 text-center text-slate-500"></i>Analiz</span>
                     <i class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform" data-drawer-chevron="analysis"></i>
                 </button>
@@ -2134,7 +2133,7 @@
         openTimelineMenuId = null;
         const backBar = document.getElementById('view-backbar');
         if (backBar) backBar.classList.toggle('hidden', viewName === 'home');
-        const views = ['home', 'timeline', 'calculator', 'stats', 'trips', 'reports', 'vehicles', 'maintenance', 'settings'];
+        const views = ['home', 'timeline', 'calculator', 'stats', 'trips', 'reports', 'vehicles', 'maintenance', 'settings', 'drawer-submenu', 'expenses'];
         views.forEach(v => {
             const el = document.getElementById('view-' + v);
             if (el) el.classList.toggle('hidden', v !== viewName);
@@ -2162,8 +2161,53 @@
 
         renderAll();
         if (viewName === 'reports') updateStorageInfo();
+        if (viewName === 'expenses') renderExpensesList();
         if (viewName === 'settings' && window.YakitSettingsUI) window.YakitSettingsUI.render();
         if (viewName === 'maintenance' && window.YakitMaintenance) window.YakitMaintenance.renderView();
+    }
+
+    const drawerSubmenus = {
+        settings: { title: 'Ayarlar', items: [
+            ['Genel tercihler','sliders',function(){switchView('settings');YakitSettingsUI.openGroup('Genel tercihler');}],
+            ['Hava durumu','cloud-sun',function(){switchView('settings');YakitSettingsUI.openGroup('Hava durumu');}],
+            ['Yedekler','database',function(){switchView('settings');YakitSettingsUI.openGroup('Yedekler');}],
+            ['Fiş okuma (OCR)','receipt',function(){switchView('settings');YakitSettingsUI.openGroup('Fiş okuma (OCR)');}]
+        ]},
+        records: { title: 'Kayıtlar', items: [
+            ['Dolum Ekle','plus',function(){openRefuelModal();}],
+            ['Dolumlar','gas-pump',function(){switchView('timeline');}],
+            ['Diğer Maliyetler','receipt',function(){switchView('expenses');}],
+            ['Gezi kaydı','route',function(){switchView('trips');}]
+        ]},
+        analysis: { title: 'Analiz', items: [
+            ['İstatistikler','chart-column',function(){switchView('stats');}],
+            ['Rapor oluştur','file-lines',function(){switchView('reports');}]
+        ]},
+        vehicles: { title: 'Araç Yönetimi', items: [
+            ['Taşıtlar','car-side',function(){switchView('vehicles');}],
+            ['Bakım','gears',function(){switchView('maintenance');}]
+        ]}
+    };
+    function openDrawerSubmenu(name) {
+        var config = drawerSubmenus[name]; if (!config) return;
+        toggleDrawer(false);
+        var title = document.getElementById('drawer-submenu-title');
+        var body = document.getElementById('drawer-submenu-body');
+        if (title) title.textContent = config.title;
+        if (body) {
+            body.innerHTML = config.items.map(function(item,index) {
+                return '<button type="button" data-submenu-index="' + index + '" class="w-full flex items-center gap-3 rounded-2xl bg-white border border-slate-100 shadow-sm px-4 py-3.5 text-left hover:bg-slate-50"><span class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-' + item[1] + '"></i></span><span class="flex-1 text-sm font-semibold text-slate-700">' + item[0] + '</span><i class="fa-solid fa-chevron-right text-xs text-slate-300"></i></button>';
+            }).join('');
+            body.onclick = function(event) { var btn=event.target.closest('[data-submenu-index]'); if(!btn)return; var item=config.items[Number(btn.getAttribute('data-submenu-index'))]; if(item)item[2](); };
+        }
+        switchView('drawer-submenu');
+    }
+    function renderExpensesList() {
+        var host=document.getElementById('expenses-list-body'); if(!host)return;
+        var vehicle=getActiveVehicle();
+        var items=state.expenses.filter(function(e){return e.vehicleId===vehicle.id;}).slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));});
+        if(!items.length){host.innerHTML='<div class="rounded-2xl bg-white border border-slate-100 p-5 text-center text-sm text-slate-500">Henüz diğer maliyet kaydı yok.</div>';return;}
+        host.innerHTML=items.map(function(e){return '<article class="rounded-2xl bg-white border border-slate-100 shadow-sm p-4 space-y-1"><div class="flex items-center justify-between gap-3"><div class="font-semibold text-sm text-slate-800">'+escapeHtml(e.category||'Diğer maliyet')+'</div><div class="font-bold text-sm text-slate-800">'+formatCurrency(e.amount)+'</div></div><div class="text-[11px] text-slate-400">'+escapeHtml(fmtDate(e.date||''))+'</div>'+(e.note?'<div class="text-xs text-slate-600">'+escapeHtml(e.note)+'</div>':'')+'</article>';}).join('');
     }
 
     function toggleDrawerGroup(name) {
