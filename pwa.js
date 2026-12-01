@@ -217,6 +217,10 @@
     if (!state.registration) { toast('Service worker henüz hazır değil'); return; }
     try {
       await state.registration.update();
+      if (state.registration.waiting && navigator.serviceWorker.controller) {
+        state.waitingWorker = state.registration.waiting;
+        showUpdatePrompt();
+      }
       toast(state.waitingWorker ? 'Yeni sürüm hazır' : 'Güncelleme kontrol edildi');
       refreshStatus();
     } catch (err) {
