@@ -160,7 +160,8 @@ const advancedReports = readFileSync(join(root, 'advanced-reports.js'), 'utf8');
 ok('advanced report module is included in offline shell', sw.includes("'./advanced-reports.js'"));
 ok('report screen offers month, year and custom date periods', ['value="month"','value="year"','value="custom"'].every(x => accountIndexSource.includes(x)));
 ok('advanced report calculates fuel, other and total costs with prior-period comparison', advancedReports.includes('fuelTotal+otherTotal') && advancedReports.includes('previousRange') && advancedReports.includes('getFiltered'));
-ok('report screen has a view-report shortcut', /Raporu Görüntüle/.test(appHtml) && appHtml.includes('report-period-summary').toString());
+ok('advanced report renders period-filtered consumption, price and cost charts', advancedReports.includes('renderCharts(fuel,other,r,mode.value)') && ['report-chart-consumption','report-chart-price','report-chart-costs'].every(id => accountIndexSource.includes(id)));
+ok('report screen has a view-report shortcut', /Raporu Görüntüle/.test(appHtml) && accountIndexSource.includes('report-period-summary'));
 const appVer = (settings.match(/APP_VERSION = '([^']+)'/) || [])[1];
 const cacheVer = (sw.match(/CACHE_VERSION = '([^']+)'/) || [])[1];
 ok('version match', appVer && appVer === cacheVer, appVer + ' / ' + cacheVer);
@@ -187,7 +188,7 @@ ok('photo sync never downloads tombstoned photos', /if \(item\.deleted_at \|\| l
 ok('photo sync removes tombstoned photos from other devices', /if \(deletedItem\.deleted_at && localById\[deletedId\]\)/.test(syncSource) && /window\.YakitApp\.deletePhoto\(deletedId\)/.test(syncSource));
 ok('photo IDs with cloud tombstones cannot be uploaded again', /if \(existing && existing\.deleted_at\)/.test(syncSource));
 ok('photo tombstone migration is included', existsSync(join(root, 'supabase/migrations/20261201000200_photo_deletion_tombstones.sql')));
-ok('app and service worker cache versions match', /APP_VERSION = '12\.8\.8'/.test(settings) && /CACHE_VERSION = '12\.8\.8'/.test(sw));
+ok('app and service worker cache versions match', /APP_VERSION = '12\.8\.9'/.test(settings) && /CACHE_VERSION = '12\.8\.9'/.test(sw));
 
 ok('cloud photo uploads never overwrite existing objects', /upsert: false/.test(syncSource) && !/upsert: true/.test(syncSource));
 ok('cloud photo type and size limits are validated before record writes', /function validatePhotos\(photos\)/.test(syncSource) && /15 \* 1024 \* 1024/.test(syncSource) && syncSource.indexOf('validatePhotos(localPhotos)') < syncSource.indexOf('for (var i = 0; i < plan.upserts.length; i++)'));
