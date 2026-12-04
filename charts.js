@@ -117,7 +117,7 @@
       var yF = PAD_T + innerH - hF, yO = yF - hO;
       if (hF > 0) rects += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + yF.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0.8, hF).toFixed(1) + '" rx="2" fill="#0f172a"><title>' + esc(b.key + ' yakıt: ' + money(b.fuel)) + '</title></rect>';
       if (hO > 0) rects += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + yO.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0.8, hO).toFixed(1) + '" rx="2" fill="#f59e0b"><title>' + esc(b.key + ' diğer: ' + money(b.other)) + '</title></rect>';
-      labels += '<text x="' + cx.toFixed(1) + '" y="' + (H - 6) + '" font-size="7.5" fill="#94a3b8" text-anchor="middle">' + esc(monthLabel(b.key)) + '</text>';
+      labels += '<text x="' + cx.toFixed(1) + '" y="' + (H - 6) + '" font-size="7.5" fill="#94a3b8" text-anchor="middle">' + esc(b.label || monthLabel(b.key)) + '</text>';
     });
     var sum = totals.reduce(function (a, b) { return a + b; }, 0);
     var titleB = isEn() ? (opts.titleEn || opts.title) : opts.title;
