@@ -157,7 +157,7 @@ ok('sync UI explains automatic startup and exit behavior', syncLifecycleSource.i
 ok('cloud sync records and displays last successful sync time', syncLifecycleSource.includes('LAST_SYNC_PREFIX') && syncLifecycleSource.includes('Son senkronizasyon:'));
 
 const advancedReports = readFileSync(join(root, 'advanced-reports.js'), 'utf8');
-ok('advanced report module is included in offline shell', /'\\.\\/advanced-reports\\.js'/.test(sw));
+ok('advanced report module is included in offline shell', sw.includes("'./advanced-reports.js'"));
 ok('report screen offers month, year and custom date periods', ['value="month"','value="year"','value="custom"'].every(x => accountIndexSource.includes(x)));
 ok('advanced report calculates fuel, other and total costs with prior-period comparison', advancedReports.includes('fuelTotal+otherTotal') && advancedReports.includes('previousRange') && advancedReports.includes('getFiltered'));
 const appVer = (settings.match(/APP_VERSION = '([^']+)'/) || [])[1];
