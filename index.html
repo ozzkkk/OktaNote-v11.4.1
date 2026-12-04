@@ -41,6 +41,7 @@
     <script src="./a11y.js" defer></script>
     <script src="./browse.js" defer></script>
     <script src="./charts.js" defer></script>
+    <script src="./advanced-reports.js" defer></script>
     <script src="./oktanote-ui.js" defer></script>
     <script src="./map-loader.js" defer></script>
     <script src="./notify.js" defer></script>
@@ -537,7 +538,31 @@
             <div class="print-only print-title">Oktanote — Araç Raporu</div>
             <h2 class="font-bold text-slate-800 text-base px-1">Rapor Oluştur</h2>
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
-                <p class="text-xs text-slate-500 leading-relaxed">Aracınıza ait tüm yakıt dolumlarını, tüketim verilerini ve diğer harcamaları özet rapor olarak görüntüleyebilir veya CSV dosyası olarak indirebilirsiniz.</p>
+                <p class="text-xs text-slate-500 leading-relaxed">Seçtiğiniz döneme ait yakıt ve diğer giderleri ayrı ayrı inceleyin, önceki dönemle karşılaştırın.</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-[11px] font-semibold text-slate-600">Rapor dönemi
+                        <select id="report-period-mode" onchange="YakitAdvancedReports.changeMode(this.value)" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                            <option value="month">Aylık</option><option value="year">Yıllık</option><option value="custom">Özel tarih aralığı</option>
+                        </select>
+                    </label>
+                    <label id="report-month-wrap" class="text-[11px] font-semibold text-slate-600">Ay
+                        <input id="report-month" type="month" onchange="YakitAdvancedReports.refresh()" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                    </label>
+                    <label id="report-year-wrap" class="hidden text-[11px] font-semibold text-slate-600">Yıl
+                        <input id="report-year" type="number" min="2000" max="2100" step="1" onchange="YakitAdvancedReports.refresh()" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                    </label>
+                    <div id="report-custom-wrap" class="hidden col-span-2 grid grid-cols-2 gap-2">
+                        <label class="text-[11px] font-semibold text-slate-600">Başlangıç
+                            <input id="report-start" type="date" onchange="YakitAdvancedReports.refresh()" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                        </label>
+                        <label class="text-[11px] font-semibold text-slate-600">Bitiş
+                            <input id="report-end" type="date" onchange="YakitAdvancedReports.refresh()" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                        </label>
+                    </div>
+                </div>
+                <div id="report-period-label" class="text-[11px] font-semibold text-slate-500"></div>
+                <div id="report-period-summary" class="grid grid-cols-2 gap-2"></div>
+                <div id="report-period-comparison" class="bg-slate-50 rounded-xl p-3 border border-slate-200/70 text-xs space-y-1.5"></div>
                 <div id="report-summary-box" class="bg-slate-50 rounded-xl p-3 space-y-1.5 text-xs text-slate-700 border border-slate-200/70"></div>
                 <div id="report-week-box" class="bg-slate-50 rounded-xl p-3 space-y-1.5 text-xs text-slate-700 border border-slate-200/70"></div>
                 <div id="station-compare-box"></div>
@@ -3931,6 +3956,10 @@
 
         // Tam-depo tüketim analizi (kısmi dolumlar doğru şekilde biriktirilir)
         const consumptionAnalysis = analyzeConsumption(vRefuels);
+        if (window.YakitAdvancedReports) {
+            try { window.YakitAdvancedReports.render({ vehicle: vehicle, refuels: vRefuels, expenses: vExpenses, intervals: consumptionAnalysis.intervals }); }
+            catch (e) { console.error('Gelişmiş rapor oluşturulamadı:', e); }
+        }
         const consByEndId = new Map(consumptionAnalysis.intervals.map(iv => [iv.endId, iv]));
 
         const homeRefuelCount = document.getElementById('home-refuel-count');
