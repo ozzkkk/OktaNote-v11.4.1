@@ -52,6 +52,42 @@
     var trend=prevTotal>0?(diff>0?'artış':diff<0?'azalış':'değişim yok'):(total>0?'önceki dönemde kayıt yok':'harcama yok');
     document.getElementById('report-period-comparison').innerHTML='<div class="font-semibold text-slate-700">Önceki eşdeğer dönem karşılaştırması</div><div class="flex items-center justify-between gap-2"><span>Harcama farkı</span><strong>'+money(Math.abs(diff))+' '+(diff>0?'artış':diff<0?'azalış':'')+'</strong></div><div class="flex items-center justify-between gap-2"><span>Değişim</span><strong>'+(pct===null?trend:((pct>0?'+':'')+pct.toFixed(1).replace('.',',')+'% · '+trend))+'</strong></div><div class="text-[10px] text-slate-400">Karşılaştırma aralığı: '+prev.start+' – '+prev.end+'</div>';
     latest.filtered={refuels:fuel,expenses:other,range:r,previous:prev,totals:{fuel:fuelTotal,other:otherTotal,total:total,previous:prevTotal}};
+    renderCharts(fuel,other,r,mode.value);
+  }
+  function renderCharts(fuel,other,range,mode){
+    var charts=window.YakitCharts;
+    if(!charts)return;
+    var refuelById=new Map((latest.refuels||[]).map(function(r){return [r.id,r];}));
+    var intervals=(latest.intervals||[]).filter(function(iv){
+      var r=refuelById.get(iv.endId);
+      return r&&r.date>=range.start&&r.date<=range.end&&isFinite(iv.l100);
+    }).map(function(iv){
+      var r=refuelById.get(iv.endId),s=window.YakitSettings;
+      return {date:r.date,value:s&&s.consumptionFromL100?s.consumptionFromL100(iv.l100):iv.l100};
+    }).sort(function(a,b){return a.date.localeCompare(b.date);});
+    var price=fuel.filter(function(r){return Number(r.pricePerLiter)>0;}).map(function(r){
+      var s=window.YakitSettings;
+      return {date:r.date,value:s&&s.litersToDisplay?Number(r.pricePerLiter)/(s.litersToDisplay(1)||1):Number(r.pricePerLiter)};
+    }).sort(function(a,b){return a.date.localeCompare(b.date);});
+    var consEl=document.getElementById('report-chart-consumption');
+    var priceEl=document.getElementById('report-chart-price');
+    var costsEl=document.getElementById('report-chart-costs');
+    if(consEl)consEl.innerHTML=charts.lineChart({id:'report-svg-consumption',points:intervals,color:'#059669',unit:window.YakitSettings&&window.YakitSettings.consumptionLabel?window.YakitSettings.consumptionLabel():'L/100km',title:'Yakıt tüketimi',fmt:charts.consFmt,emptyText:'Bu dönemde tüketim grafiği için yeterli tam depo aralığı yok.'});
+    if(priceEl)priceEl.innerHTML=charts.lineChart({id:'report-svg-price',points:price,color:'#2563eb',unit:(window.YakitSettings&&window.YakitSettings.currencySymbol?window.YakitSettings.currencySymbol():'₺')+'/'+(window.YakitSettings&&window.YakitSettings.volumeLabel?window.YakitSettings.volumeLabel():'L'),title:'Yakıt fiyatı',fmt:charts.priceFmt,emptyText:'Bu dönemde fiyat grafiği için en az iki dolum gerekir.'});
+    if(costsEl){
+      var start=new Date(range.start+'T12:00:00'),end=new Date(range.end+'T12:00:00');
+      var dayCount=Math.round((end-start)/86400000)+1,daily=mode==='month'||(mode==='custom'&&dayCount<=62),buckets=new Map();
+      function bucketKey(date){return daily?date:String(date||'').slice(0,7);}
+      function ensure(key){
+        if(!buckets.has(key)){var label=daily?key.slice(8,10)+'/'+key.slice(5,7):key.slice(5,7);buckets.set(key,{key:key,label:label,fuel:0,other:0});}
+        return buckets.get(key);
+      }
+      fuel.forEach(function(r){var b=ensure(bucketKey(r.date));b.fuel+=Number(r.totalCost)||0;});
+      other.forEach(function(r){var b=ensure(bucketKey(r.date));b.other+=Number(r.amount)||0;});
+      var bars=Array.from(buckets.values()).sort(function(a,b){return a.key.localeCompare(b.key);});
+      costsEl.innerHTML=charts.barChart({id:'report-svg-costs',bars:bars,title:'Dönemsel giderler',emptyText:'Seçilen dönemde gider kaydı bulunmuyor.'});
+      if(bars.length)costsEl.insertAdjacentHTML('beforeend','<div class="flex flex-wrap gap-3 text-[10px] text-slate-500"><span><b class="inline-block w-2 h-2 rounded-sm bg-slate-900 mr-1"></b>Yakıt</span><span><b class="inline-block w-2 h-2 rounded-sm bg-amber-500 mr-1"></b>Diğer giderler</span></div>');
+    }
   }
   function getFiltered(){return latest&&latest.filtered?latest.filtered:null;}
   window.YakitAdvancedReports={render:render,refresh:function(){render();},changeMode:setMode,getFiltered:getFiltered};
