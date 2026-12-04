@@ -539,6 +539,7 @@
             <h2 class="font-bold text-slate-800 text-base px-1">Rapor Oluştur</h2>
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                 <p class="text-xs text-slate-500 leading-relaxed">Seçtiğiniz döneme ait yakıt ve diğer giderleri ayrı ayrı inceleyin, önceki dönemle karşılaştırın.</p>
+                <div class="hidden print:block text-center border-b pb-3"><div class="text-lg font-bold">Oktanote · Dönem Raporu</div><div id="report-print-period" class="text-xs text-slate-600"></div></div>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="text-[11px] font-semibold text-slate-600">Rapor dönemi
                         <select id="report-period-mode" onchange="YakitAdvancedReports.changeMode(this.value)" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
@@ -589,11 +590,11 @@
                 </button>
                 <button onclick="window.print()" class="no-print w-full bg-white border border-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2 transition">
                     <i class="fa-solid fa-file-lines"></i>
-                    <span>Yazdır / PDF kaydet</span>
+                    <span>Dönem Raporunu PDF Kaydet</span>
                 </button>
                 <button onclick="downloadCSVReport()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2 transition">
                     <i class="fa-solid fa-file-csv"></i>
-                    <span>Raporu İndir (CSV)</span>
+                    <span>Dönem Raporunu İndir (CSV)</span>
                 </button>
             </div>
         </section>
@@ -3898,27 +3899,26 @@
 
     function downloadCSVReport() {
         const vehicle = getActiveVehicle();
-        const vRefuels = state.refuels.filter(r => r.vehicleId === vehicle.id);
-        // BOM: Excel'de Türkçe karakterlerin doğru görünmesi için
-        const csvEscape = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
+        const period = window.YakitAdvancedReports && window.YakitAdvancedReports.getFiltered();
+        if (!period || !period.range || !period.range.start || !period.range.end) { showToast('Önce geçerli bir rapor dönemi seçin'); return; }
+        const vRefuels = period.refuels || [], vExpenses = period.expenses || [];
+        const csvEscape = val => '"' + String(val ?? '').replace(/"/g, '""') + '"';
         const curCode = window.YakitSettings ? window.YakitSettings.get().currency : 'TRY';
-        const en = window.YakitI18n && window.YakitI18n.getLang() === 'en';
-        let csv = '\uFEFF' + (en
-            ? `Date,Time,Distance (km),Volume (L),Unit Price (${curCode}/L),Total (${curCode}),Fuel Type,Station,Station Address,Latitude,Longitude,Location Source,Note\n`
-            : `Tarih,Saat,Mesafe (km),Hacim (L),Birim Fiyat (${curCode}/L),Toplam Tutar (${curCode}),Yakıt Tipi,İstasyon,İstasyon Adresi,Enlem,Boylam,Konum Kaynağı,Not\n`);
-        [...vRefuels].sort(compareRefuelsAsc).forEach(r => {
-            csv += [r.date, r.time || '', r.odometer, r.liters, r.pricePerLiter, r.totalCost, r.fuelType, r.station || '', r.stationAddress || '', r.stationLat ?? '', r.stationLon ?? '', r.stationSource || '', r.note || ''].map(csvEscape).join(',') + '\n';
-        });
+        const rows = [];
+        rows.push(['Dönem raporu', vehicle.name], ['Başlangıç', period.range.start], ['Bitiş', period.range.end]);
+        rows.push(['Yakıt toplamı', period.totals.fuel, curCode], ['Diğer giderler toplamı', period.totals.other, curCode], ['Toplam harcama', period.totals.total, curCode], []);
+        rows.push(['YAKIT KAYITLARI'], ['Tarih','Saat','Mesafe (km)','Hacim (L)','Birim fiyat ('+curCode+')','Toplam ('+curCode+')','Yakıt tipi','İstasyon','Adres','Not']);
+        [...vRefuels].sort(compareRefuelsAsc).forEach(r => rows.push([r.date,r.time||'',r.odometer,r.liters,r.pricePerLiter,r.totalCost,r.fuelType,r.station||'',r.stationAddress||'',r.note||'']));
+        rows.push([], ['DİĞER GİDERLER'], ['Tarih','Kategori','Tutar ('+curCode+')','Not']);
+        [...vExpenses].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).forEach(e=>rows.push([e.date,e.category||'',e.amount,e.note||'']));
+        const csv = '\uFEFF' + rows.map(row => row.map(csvEscape).join(',')).join('\r\n');
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
         a.href = url;
-        a.download = `${vehicle.name.toLowerCase().replace(/\s+/g, '_')}_${en ? 'report' : 'rapor'}.csv`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast('CSV raporu indirildi');
+        a.download = vehicle.name.toLowerCase().replace(/\s+/g, '_') + '_rapor_' + period.range.start + '_' + period.range.end + '.csv';
+        a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Seçili dönem CSV raporu indirildi');
     }
-
     function switchStatsTab(tabName) {
         const panes = ['refuels', 'costs', 'distance'];
         panes.forEach(pane => {
